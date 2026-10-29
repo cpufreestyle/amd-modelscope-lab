@@ -1,0 +1,42 @@
+{
+  "published_at": "2026-10-29T22:03:14+08:00",
+  "url": "https://modelscope.cn/gallery/Michaelqiu/glm-53-flash-reasoning-token-budget",
+  "gid": "55e07fad-5f84-4a51-a53d-5d29105cec63",
+  "name": "GLM-5.3-Flash 推理吃光 max_tokens 预算实录",
+  "path": "glm-53-flash-reasoning-token-budget",
+  "owner": "Michaelqiu",
+  "category": "notebook",
+  "entry_file": "reasoning_token_budget.ipynb",
+  "private": false,
+  "tags": [
+    "AMD GPU激励计划",
+    "AMD Model API",
+    "ROCm",
+    "GLM-5.3-Flash",
+    "推理模型"
+  ],
+  "cover": "https://resources.modelscope.cn/race/image/70c17ef9-8513-41bc-910c-84737da3bc13.png",
+  "cover_type": "custom",
+  "source_files": [
+    "reasoning_token_budget.ipynb",
+    "reasoning-token-budget.md",
+    "cover-token-budget.png",
+    "calls.jsonl",
+    "manifest.json"
+  ],
+  "verified": {
+    "detail_page_200": true,
+    "title_matches_name": true,
+    "five_tags_present": true,
+    "custom_cover_not_default": true,
+    "entry_file_set": true,
+    "public": true,
+    "name_accepted_without_put_fix": true
+  },
+  "notes": [
+    "Name contained only ASCII plus Chinese with no U+00D7 and no full-width colon, so the first POST was accepted and no PUT name fix was needed.",
+    "Tags written with PUT /api/v1/gallery using a JSON-encoded array string in the Label field.",
+    "Cover uploaded during the create form via input[name=smImg] plus the crop modal, so Pic.type is custom from the start.",
+    "calls.jsonl is the raw record behind every number in the article; manifest.json proves mode=live. Neither contains a token or cookie."
+  ]
+}

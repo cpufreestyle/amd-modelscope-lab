@@ -1,5 +1,10 @@
 # HANDOFF
 
+> 2026-10-29 22:06 更新：**3 篇全部发布上线，达到每魔搭 ID 上限**。
+> 第 3 篇 `https://modelscope.cn/gallery/Michaelqiu/glm-53-flash-reasoning-token-budget`
+> 个人主页 `modelscope.cn/profile/Michaelqiu` 现在列出 3 个 gallery，无残留。
+> 内容激励侧素材已做完（3/3 篇，375 积分口径），剩下的只有等平台审核发邮件。
+
 > 2026-10-29 22:00 更新：**第 2 篇已发布上线**。
 > `https://modelscope.cn/gallery/Michaelqiu/amd-model-api-403-adp-enrollment-troubleshooting`
 > 403 `adp_enrollment_required` 排查实录，notebook 形态，5 标签 + 自定义封面。
@@ -13,17 +18,22 @@
 > `--remote-debugging-pipe`）。本轮已把该窗口从屏幕外 `(-7,-7)`
 > 移到 `(120,60)-(1360,797)` 并置前，Gallery 表单可以继续自动化。
 
-### 已发布的两篇（截至 2026-10-29 22:00）
+### 已发布的三篇（截至 2026-10-29 22:06）
 
 | # | 标题 | 链接 | 形态 | 标签 |
 |---|---|---|---|---|
 | 1 | AMD Instinct 双模型 API 实测 | `/gallery/Michaelqiu/amd-instinct-dual-model-api-benchmark` | notebook | 5 个 |
 | 2 | AMD Model API 403 adp_enrollment_required 排查实录 | `/gallery/Michaelqiu/amd-model-api-403-adp-enrollment-troubleshooting` | notebook | 5 个 |
+| 3 | GLM-5.3-Flash 推理吃光 max_tokens 预算实录 | `/gallery/Michaelqiu/glm-53-flash-reasoning-token-budget` | notebook | 5 个 |
 
-两篇主题不重叠：第 1 篇是双模型实测数据，第 2 篇是额度耗尽后的 403 排查过程，
-都基于真实运行记录，符合「原创实践」要求。
+三篇主题互不重叠，都基于真实运行记录，符合「原创实践」要求：
+
+1. 第 1 篇：5 场景 x 2 模型的完整实测数据与实验设计；
+2. 第 2 篇：额度耗尽后 403 `adp_enrollment_required` 的排查过程；
+3. 第 3 篇：GLM 推理型模型 `reasoning_content` 吃光 `max_tokens` 导致正文为空。
 
 第 2 篇证据：`evidence/gallery-403-published-20261029-215617.json`
+第 3 篇证据：`evidence/gallery-token-budget-published-20261029-220314.json`
 
 #### 第 2 篇发布踩坑（新知识）
 
@@ -45,6 +55,41 @@
 6. 创建接口的必填字段链：`Owner` -> `EntryFile`，`Private` 必须是 int（0/1），
    传 bool 会 400。
 7. `CsiPending` 会列出正在转码的文件（本例 3 个 json/md），不影响 `Files` 列表。
+
+#### 第 3 篇的技术发现（GLM 推理 token 预算）
+
+GLM-5.3-Flash 是推理型模型，`reasoning_content` 和 `content` **共享同一个
+`max_tokens`**。code 场景当时的预算是 768，模型的思考内容就把它用光，
+服务端以 `finish_reason=length` 结束流，`content` 一个字符都没出现，
+评分器拿不到函数体判 `score=False`。而 DeepSeek-V4-Flash 同一场景
+`reasoning_content` 长度为 0，只用 104 个 token 就通过。
+
+判定签名（四个字段，与模型名称无关）：
+
+```python
+def budget_exhausted(record, configured_max_tokens):
+    return (
+        len(record.get("output") or "") == 0
+        and len(record.get("reasoning") or "") > 0
+        and (record.get("output_tokens") or 0) >= configured_max_tokens
+        and record.get("finish_reason") == "length"
+    )
+```
+
+在 10 条 live 记录上验证：按 768 判命中且仅命中 `glm/code`，
+按 2048 判零命中，与 `src/amd_lab/prompts.py` 已把该场景提到 2048 一致。
+
+另一个读数陷阱：GLM 的 `tokens_per_s` 偏低有一部分是**分母含推理时间**，
+而 DeepSeek 在 long_context 场景只有 6 token / 3.5 s，算出的 7790 tok/s
+是小分母假象，不能横向比。
+
+#### 第 3 篇发布流程优化
+
+第 3 篇的 Name 一开始就避开了 `×`(U+00D7) 和全角冒号 `：`，用空格代替，
+所以第一次 `POST /api/v1/gallery` 就被接受，**不需要再走 PUT 修 Name/Path**。
+封面也在创建表单里直接传了（显示隐藏的 `span.file-upload` 后真实点击），
+所以 `Pic.type` 一开始就是 `custom`，连编辑页都不用进。
+下次发布照这个来：Name 纯 ASCII + 中文空格分隔，能省掉整个修正循环。
 
 ## 2026-10-29 21:37 已发布（第 1 篇 Gallery Notebook）
 
