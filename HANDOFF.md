@@ -254,6 +254,43 @@ ticket 是一次性的，每次都会变。要拿最新的，对任一 AMD 端�
 
 > 这一步只能你本人做：涉及 AMD 账号密码和短信验证码，我不代填。
 
+## 发布 runbook（AMD 一授权完就能走）
+
+### 1. 补跑 full 配置（14 次调用，把 GLM code 那格补真实结果）
+
+```powershell
+$env:PYTHONPATH = "src"
+$env:MODELSCOPE_SDK_TOKEN = "<你的 token>"
+python -m amd_lab run --profile full --yes --out outputs\run-full-$(Get-Date -Format yyyyMMdd-HHmmss)
+python -m amd_lab render --latest
+```
+
+### 2. 发布页结构（已实测）
+
+入口 `https://modelscope.cn/learn/create`。是**钉钉同款块编辑器**
+（class `modelscope_ding_editor_`），不是纯 markdown 文本框：
+
+- 左栏「添加展示组件」弹出菜单，分「业务组件」和「通用组件」：
+  关联模型 / 关联数据集 / 关联创空间 / 关联创空间Demo /
+  关联竞赛活动 / 关联研习社文章 / 关联期刊论文 / 视频 / 哔哩哔哩；
+- 中间是正文区，底部有「取消 / 保存草稿 / 下一步」三个按钮；
+- **注意**：编辑器的 `contenteditable` 区域要靠**真实鼠标点击**才会初始化，
+  用 JS 合成 click 或 `.focus()` 都点不出来（实测 `contenteditable` 数量为 0）。
+  所以正文得由你在编辑器里手点一下再粘贴，或者用 Playwright 的真实
+  `browser_click`（走 CDP 输入事件，不是 JS click）。
+
+最快路径：点正文区 → 直接粘贴 `article/amd-model-api-practice.md` 的内容
+（块编辑器一般能吃 markdown 粘贴），标题用文章的 H1，封面传
+`assets/cover.png`，标签用 `submission/checklist.md` 里那组。
+
+### 3. 发布前最后检查
+
+- [ ] `outputs/run-*/manifest.json` 里 `"mode": "live"`
+- [ ] 文章里没有 `{{...}}` 占位符、没有 `ms-` 开头的 token
+- [ ] `benchmark.png` 已随文章一起上传
+- [ ] 标签含 `AMD GPU激励计划`、`AMD Model API`、`ROCm`
+- [ ] 同一篇内容只发一次（不能同时领 GPU 时长和积分，也不能跨 1.0/2.0 重复申领）
+
 ### 429 vs 403 的区别（文章里已写成工程细节）
 
 - `429 admission_unavailable`「当前使用人数较多，请稍后再试」→ 限流，可重试；
