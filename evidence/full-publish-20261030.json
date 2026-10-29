@@ -1,0 +1,60 @@
+[
+ {
+  "gid": "64211b74-c887-4ae3-af72-e97edc4ae0a1",
+  "expected": 5,
+  "put_ok": 5,
+  "publish_status": 200,
+  "online": [
+   "adp-403-troubleshooting.md",
+   "adp_403_troubleshooting.ipynb",
+   "cover-403.png",
+   "gradio-noauth-gate-probe.json",
+   "router-gate-both-models.json"
+  ],
+  "missing": []
+ },
+ {
+  "gid": "0d6800fd-6eeb-47d4-bc23-09b40b5ae7da",
+  "expected": 21,
+  "put_ok": 21,
+  "publish_status": 200,
+  "online": [
+   "__init__.py",
+   "__main__.py",
+   "amd-model-api-practice.md",
+   "amd_model_api_benchmark.ipynb",
+   "article.py",
+   "benchmark.png",
+   "benchmark.py",
+   "calls.jsonl",
+   "cli.py",
+   "client.py",
+   "config.py",
+   "cover.png",
+   "fonts.py",
+   "manifest.json",
+   "metrics.py",
+   "prompts.py",
+   "report.json",
+   "report.md",
+   "report.py",
+   "requirements.txt",
+   "summary.csv"
+  ],
+  "missing": []
+ },
+ {
+  "gid": "55e07fad-5f84-4a51-a53d-5d29105cec63",
+  "expected": 5,
+  "put_ok": 5,
+  "publish_status": 200,
+  "online": [
+   "calls.jsonl",
+   "cover-token-budget.png",
+   "manifest.json",
+   "reasoning-token-budget.md",
+   "reasoning_token_budget.ipynb"
+  ],
+  "missing": []
+ }
+]

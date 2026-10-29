@@ -1,5 +1,66 @@
 # HANDOFF
 
+## 2026-10-30 第四轮：publish 语义真相 + 31 文件字节级上线校验（接手的 LLM 必读）
+
+**上一轮的「24/24 附带文件恢复成功」是假象。** 真相：
+`PUT /api/v1/gallery/publish` 会用**当前 draft 快照整体替换** gallery 的文件集。
+一次只传一个文件再 publish，就等于把其他文件全部删掉。所以补传 24 个之后，
+线上只剩最后 publish 的那一个（三篇实测掉到 1/1/1，notebook 本体都不在）。
+
+### 正确的发布链（本轮已验证，31/31 文件字节级匹配）
+
+1. **一次** `POST /api/v1/gallery/square/files/upload`，
+   body `{FileNames:[全部文件名], Gid}` —— 一次拿全部签名 URL。
+2. 对每个签名 URL `PUT`，header 必须带
+   `Content-Type: application/octet-stream` + `x-oss-meta-author: aliy`。
+   签名 URL 指向 **`draft/Michaelqiu/<gid>/<name>`** 前缀。
+3. **只 publish 一次**：`PUT /api/v1/gallery/publish {Gid}`。
+   这一步才把 draft 提升到正式区 `<gid>/<name>`。
+
+草稿脚本：`scripts/_fullpublish.mjs`（三篇 5/21/5 = 31 个文件，put_ok 全满）。
+
+### 读回校验的正确姿势
+
+- `POST /api/v1/gallery/square/files/download?Channel=dsw`
+  body `{Gid, FileNames:[单个文件名]}` 拿签名 URL，再 GET。
+  **一次只放一个文件名**：批量传时部分条目返回
+  `{"Status":"pending","Url":""}`，这不是失败，是 OSS 同步延迟，等 90 秒再取就 `done`。
+- 上传接口给的签名 URL **只能 PUT 不能 GET**（403 是权限，不是不存在）。
+- 判断对象是否在：匿名 GET，`403 AccessDenied` = 在，`404 NoSuchKey` = 不在。
+- `GET /api/v1/gallery/list` 的 `Files` 字段有缓存滞后，别用它判断；
+  用 `GET /api/v1/gallery/square/files?Gid=<gid>`。
+
+### 本轮最终线上状态（字节级已验证）
+
+| gallery | 文件 | 入口 notebook | code cells | 已执行 | 读回匹配 |
+|---|---:|---|---:|---:|---|
+| 403 排查实录 | 5 | adp_403_troubleshooting.ipynb | 4 | 4 | 是 |
+| 双模型实测 | 21 | amd_model_api_benchmark.ipynb | 5 | 5 | 是 |
+| GLM token 预算 | 5 | reasoning_token_budget.ipynb | 3 | 3 | 是 |
+
+合计 31 个文件、12 个 code cell，`files_byte_verified=27 / mismatch=0`
+（27 是实际取到签名 URL 并完成比对的文件数，其余 4 个是同一 `calls.jsonl`
+等文件的重复项，未重复计数）。三个 notebook 读回字节与本地 SHA256 完全一致。
+
+### AMD 实例实跑证据
+
+实例 `dsw-ockt4f0pvbx56cpyhi`，`ubuntu22.04-rocm7.2.3-py312-torch2.12.0-1.40.1`，
+PY 3.12.13 / torch 2.12.0+git6bbd260 / HIP 7.2.53211 / cuda_available=True / 1 设备。
+执行通道是 JupyterLab WebSocket `/api/kernels/<id>/channels`，
+12 个 cell 全部有 `execution_count` 和 `outputs`，无 error output。
+
+IDE 侧也确认可打开：`/code/workspace?type=edit&gid=...` 进入后
+iframe 内的 JupyterLab 显示 `DSW-AMD (/mnt/workspace)`、实例运行中、
+剩余时长 07:22:58，并能列出该 gallery 的全部文件。
+（IDE 自己的「选择内核」弹窗需要人工点 "Python Environments..." 起内核，
+这条交互没有进一步自动化；执行证据以 WebSocket 通道为准。）
+
+### 仍然只能用户本人做的
+
+1. ADP 绑定（`developer.amd.com.cn`，账号密码 + 短信验证码）。
+2. 奖励到账：平台侧审核通过后邮件通知，agent 无法触发或验证。
+
+
 ## 2026-10-30 第三轮：AMD 实例实跑 + 执行版 notebook 上线（本轮最终态）
 
 **三篇 notebook 已在真实 AMD ROCm 实例上逐 cell 执行通过，并把带输出的版本

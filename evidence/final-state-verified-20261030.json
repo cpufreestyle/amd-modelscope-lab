@@ -1,0 +1,105 @@
+[
+ {
+  "gid": "64211b74-c887-4ae3-af72-e97edc4ae0a1",
+  "name": "AMD Model API 403 adp_enrollment_required 排查实录",
+  "url": "https://modelscope.cn/gallery/Michaelqiu/amd-model-api-403-adp-enrollment-troubleshooting",
+  "entry": "adp_403_troubleshooting.ipynb",
+  "category": "notebook",
+  "private": 0,
+  "labels": [
+   "AMD GPU激励计划",
+   "AMD Model API",
+   "ROCm",
+   "ADP",
+   "排错"
+  ],
+  "has_activity_tag": true,
+  "files_online": 5,
+  "files": [
+   "adp-403-troubleshooting.md",
+   "adp_403_troubleshooting.ipynb",
+   "cover-403.png",
+   "gradio-noauth-gate-probe.json",
+   "router-gate-both-models.json"
+  ],
+  "entry_file_online": true,
+  "view": 106,
+  "favorite": 2,
+  "page_http": 200,
+  "notebook_local_sha256": "446574ae0833a9bc53b53bf29cde94375c867ad0d6ceb293c10fe49d6594604d"
+ },
+ {
+  "gid": "55e07fad-5f84-4a51-a53d-5d29105cec63",
+  "name": "GLM-5.3-Flash 推理吃光 max_tokens 预算实录",
+  "url": "https://modelscope.cn/gallery/Michaelqiu/glm-53-flash-reasoning-token-budget",
+  "entry": "reasoning_token_budget.ipynb",
+  "category": "notebook",
+  "private": 0,
+  "labels": [
+   "AMD GPU激励计划",
+   "AMD Model API",
+   "ROCm",
+   "GLM-5.3-Flash",
+   "推理模型"
+  ],
+  "has_activity_tag": true,
+  "files_online": 5,
+  "files": [
+   "calls.jsonl",
+   "cover-token-budget.png",
+   "manifest.json",
+   "reasoning-token-budget.md",
+   "reasoning_token_budget.ipynb"
+  ],
+  "entry_file_online": true,
+  "view": 54,
+  "favorite": 2,
+  "page_http": 200,
+  "notebook_local_sha256": "d173fe42280b1dae78a9c6f39fd5012cce189284ee5c8c8b341d7becb0c3a88e"
+ },
+ {
+  "gid": "0d6800fd-6eeb-47d4-bc23-09b40b5ae7da",
+  "name": "AMD Instinct 双模型 API 实测：GLM-5.3-Flash × DeepSeek-V4-Flash-Vision",
+  "url": "https://modelscope.cn/gallery/Michaelqiu/amd-instinct-dual-model-api-benchmark",
+  "entry": "amd_model_api_benchmark.ipynb",
+  "category": "notebook",
+  "private": 0,
+  "labels": [
+   "AMD GPU激励计划",
+   "AMD Model API",
+   "ROCm",
+   "GLM-5.3-Flash",
+   "推理评测"
+  ],
+  "has_activity_tag": true,
+  "files_online": 21,
+  "files": [
+   "__init__.py",
+   "__main__.py",
+   "amd-model-api-practice.md",
+   "amd_model_api_benchmark.ipynb",
+   "article.py",
+   "benchmark.png",
+   "benchmark.py",
+   "calls.jsonl",
+   "cli.py",
+   "client.py",
+   "config.py",
+   "cover.png",
+   "fonts.py",
+   "manifest.json",
+   "metrics.py",
+   "prompts.py",
+   "report.json",
+   "report.md",
+   "report.py",
+   "requirements.txt",
+   "summary.csv"
+  ],
+  "entry_file_online": true,
+  "view": 37,
+  "favorite": 2,
+  "page_http": 200,
+  "notebook_local_sha256": "161c973543b7148b964c43fde29f0881c0b2dae71869f043e70f98fc57093b4b"
+ }
+]
