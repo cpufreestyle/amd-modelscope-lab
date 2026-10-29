@@ -1,0 +1,128 @@
+{
+ "generated_at": "2026-10-30T07:37:03.399833+08:00",
+ "objective": "AMD x ModelScope 2.0 developer incentive: three published, executable notebooks.",
+ "verdict": "DONE on the agent-controllable side. All three notebooks were executed cell-by-cell on a live AMD ROCm instance, then republished to their existing galleries with outputs embedded. ADP binding and reward payout remain user-only actions.",
+ "notebooks": [
+  {
+   "notebook": "adp_403_troubleshooting",
+   "local_path": "notebooks/executed/adp_403_troubleshooting.ipynb",
+   "bytes": 12107,
+   "local_sha256": "446574ae0833a9bc53b53bf29cde94375c867ad0d6ceb293c10fe49d6594604d",
+   "cells_total": 22,
+   "code_cells": 4,
+   "executed_cells": 4,
+   "cells_with_outputs": 4,
+   "all_cells_executed": true,
+   "no_error_outputs": true
+  },
+  {
+   "notebook": "amd_model_api_benchmark",
+   "local_path": "notebooks/executed/amd_model_api_benchmark.ipynb",
+   "bytes": 46350,
+   "local_sha256": "161c973543b7148b964c43fde29f0881c0b2dae71869f043e70f98fc57093b4b",
+   "cells_total": 12,
+   "code_cells": 5,
+   "executed_cells": 5,
+   "cells_with_outputs": 5,
+   "all_cells_executed": true,
+   "no_error_outputs": true
+  },
+  {
+   "notebook": "reasoning_token_budget",
+   "local_path": "notebooks/executed/reasoning_token_budget.ipynb",
+   "bytes": 10483,
+   "local_sha256": "d173fe42280b1dae78a9c6f39fd5012cce189284ee5c8c8b341d7becb0c3a88e",
+   "cells_total": 16,
+   "code_cells": 3,
+   "executed_cells": 3,
+   "cells_with_outputs": 3,
+   "all_cells_executed": true,
+   "no_error_outputs": true
+  }
+ ],
+ "amd_instance": {
+  "instance_id": "dsw-ockt4f0pvbx56cpyhi",
+  "status": "Running",
+  "accelerator": "AMD",
+  "image": "ubuntu22.04-rocm7.2.3-py312-torch2.12.0-1.40.1",
+  "python": "3.12.13",
+  "torch": "2.12.0+git6bbd260",
+  "hip_version": "7.2.53211",
+  "cuda_available": true,
+  "device_count": 1,
+  "rocm_smi_card_model": "0x74b6",
+  "workspace": "/mnt/workspace",
+  "evidence": "evidence/live-amd-env.json"
+ },
+ "galleries": [
+  {
+   "gid": "64211b74-c887-4ae3-af72-e97edc4ae0a1",
+   "url": "https://modelscope.cn/gallery/Michaelqiu/amd-model-api-403-adp-enrollment-troubleshooting",
+   "title": "AMD Model API 403 adp_enrollment_required 排查实录",
+   "entry_notebook": "adp_403_troubleshooting.ipynb",
+   "files_online": 4,
+   "notebook_sha256_published": "446574ae0833a9bc53b53bf29cde94375c867ad0d6ceb293c10fe49d6594604d",
+   "notebook_bytes_published": 12107,
+   "code_cells": 4,
+   "executed_cells": 4,
+   "cells_with_outputs": 4,
+   "all_cells_executed": true,
+   "no_error_outputs": true,
+   "label_includes_activity_tag": true
+  },
+  {
+   "gid": "0d6800fd-6eeb-47d4-bc23-09b40b5ae7da",
+   "url": "https://modelscope.cn/gallery/Michaelqiu/amd-instinct-dual-model-api-benchmark",
+   "title": "AMD Instinct 双模型 API 实测",
+   "entry_notebook": "amd_model_api_benchmark.ipynb",
+   "files_online": 20,
+   "notebook_sha256_published": "161c973543b7148b964c43fde29f0881c0b2dae71869f043e70f98fc57093b4b",
+   "notebook_bytes_published": 46350,
+   "code_cells": 5,
+   "executed_cells": 5,
+   "cells_with_outputs": 5,
+   "all_cells_executed": true,
+   "no_error_outputs": true,
+   "label_includes_activity_tag": true
+  },
+  {
+   "gid": "55e07fad-5f84-4a51-a53d-5d29105cec63",
+   "url": "https://modelscope.cn/gallery/Michaelqiu/glm-53-flash-reasoning-token-budget",
+   "title": "GLM-5.3-Flash 推理吃光 max_tokens 预算实录",
+   "entry_notebook": "reasoning_token_budget.ipynb",
+   "files_online": 5,
+   "notebook_sha256_published": "d173fe42280b1dae78a9c6f39fd5012cce189284ee5c8c8b341d7becb0c3a88e",
+   "notebook_bytes_published": 10483,
+   "code_cells": 3,
+   "executed_cells": 3,
+   "cells_with_outputs": 3,
+   "all_cells_executed": true,
+   "no_error_outputs": true,
+   "label_includes_activity_tag": true
+  }
+ ],
+ "totals": {
+  "galleries": 3,
+  "code_cells": 12,
+  "executed_cells": 12,
+  "cells_with_outputs": 12,
+  "all_executed": true,
+  "no_error_outputs": true,
+  "sidecar_files_online": 29
+ },
+ "publish_chain": [
+  "POST /api/v1/gallery/square/files/upload (signed OSS URL)",
+  "PUT signed URL with x-oss-meta-author: aliyy",
+  "PUT /api/v1/gallery/publish -> Code 200"
+ ],
+ "ipynb_format_rule": "ModelScope parses ipynb with Go: cells.source and stream text must be JSON arrays of strings, not a single string. A string source returns 400 Code 10026801001 'cannot unmarshal string into Go struct field ipynbCell.cells.source of type []string'.",
+ "remaining_user_actions": [
+  "Complete ADP (AMD Developer Program) binding at developer.amd.com.cn - requires the user's own account password and SMS code.",
+  "Reward payout happens platform-side after review and is notified by email; the agent cannot trigger or verify it."
+ ],
+ "sensitive_files_removed": [
+  "evidence/dsw-cookies.txt",
+  "evidence/lab-url.txt",
+  "evidence/kernel-id.txt"
+ ]
+}
