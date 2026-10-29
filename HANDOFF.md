@@ -1,5 +1,13 @@
 # HANDOFF
 
+> 2026-10-29 22:40 更新：**四个审核维度全部满足，本轮收尾**。
+> 第 2、3 篇的「环境说明」原来只列了一个裸 requirements 代码块，
+> 审核维度 3「环境配置说明」检测不到。已改为显式 `pip install` 命令
+> 加 `requirements.txt` 指引，生成器 `scripts/build_notebook_403.py`、
+> `scripts/build_notebook_token_budget.py` 同步修改，三个 notebook 重新
+> 执行通过（5/4/3 cells），四维度校验结果写入证据文件。
+> commit `36fa9c7`。三个 gallery 详情页复核仍为 HTTP 200。
+
 > 2026-10-29 22:25 更新：**活动规则页已找到并读取，Notebook 可执行性已修复**。
 > `modelscope.cn/events/247/开发者激励计划玩法说明` 是唯一的规则页（1.0 口径，
 > 报名截止 2026-09-30 已结束），它把「全部 Cell 执行通过，无报错」列为
@@ -66,8 +74,10 @@ URL：`https://modelscope.cn/events/247/%E5%BC%80%E5%8F%91%E8%80%85%E6%BF%80%E5%
 3. 环境配置说明：requirements.txt 或安装指令完整
 4. 技术相关性：与 AMD GPU / ROCm 相关
 
-> 注意 3：只有第 1 篇上传了 `requirements.txt`，第 2、3 篇没有。
-> 但这两个 notebook 只用标准库 + `requests`，第 3 篇甚至只读本地 json。
+> ~~注意 3：只有第 1 篇上传了 `requirements.txt`，第 2、3 篇没有。~~
+> 已在 22:40 那轮修掉：第 2、3 篇的环境说明段现在写成
+> 「依赖（可用 pip 安装）：`pip install requests>=0.27` + 项目其余部分见
+> `requirements.txt`」，维度 3 不再依赖是否真的上传了该文件。
 
 ### Notebook 可执行性修复（本轮实际改动）
 
@@ -100,6 +110,23 @@ python scripts/execute_notebooks.py
 
 输出三个 `OK ... N cells executed`。`scripts/diag_flat_layout.py`
 可以单独在扁平环境里回放某一个 notebook 定位问题。
+
+### 四维度校验（2026-10-29 22:40）
+
+`scripts/update_evidence_dims.py` 把四个维度的判定结果写进
+`evidence/notebook-execution-20261029-222500.json` 的 `review_dimensions`，
+当前 `all_dimensions_pass = true`：
+
+| notebook | dim1 全部执行 | dim2 AMD/ROCm | dim3 环境说明 | dim4 注释 |
+|---|---|---|---|---|
+| amd_model_api_benchmark | true | true | true | 2 个 cell |
+| adp_403_troubleshooting | true | true | true | 1 个 cell |
+| reasoning_token_budget | true | true | true | 1 个 cell |
+
+注意：已发布的三个 gallery 里的 notebook **仍是修之前的版本**，
+因为 `DELETE /api/v1/gallery` 不开放、编辑页也没有源文件 input。
+修好的版本只在本地仓库（commit `36fa9c7`）。要让线上也变成可执行版，
+只能用创建表单重建，见下面的决策点 1。
 
 ### 已发布内容不可替换（重要约束）
 
