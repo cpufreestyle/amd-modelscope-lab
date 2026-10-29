@@ -42,14 +42,25 @@ token 就答对。
 import json
 from pathlib import Path
 
+# The Gallery upload flattens the tree, so calls.jsonl sits either next to this
+# notebook or under the original outputs/ path. Accept both.
+CANDIDATES = [
+    Path("calls.jsonl"),
+    Path("outputs/run-live-20261029-205044/calls.jsonl"),
+]
+
+source = next((p for p in CANDIDATES if p.is_file()), None)
+if source is None:
+    raise FileNotFoundError(
+        "calls.jsonl not found; expected it at " + " or ".join(str(p) for p in CANDIDATES)
+    )
+
 rows = [
     json.loads(line)
-    for line in Path("outputs/run-live-20261029-205044/calls.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
+    for line in source.read_text(encoding="utf-8").splitlines()
     if line.strip()
 ]
-print(f"records: {len(rows)}")
+print(f"records: {len(rows)} (from {source})")
 """
     ),
     md("## 2. 把 content 和 reasoning_content 的长度摊开对比"),

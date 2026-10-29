@@ -45,22 +45,62 @@ CELLS = [
 真实运行前请确认你接受消耗 10 次免费调用。
 """
     ),
-    md("## 1. 找到项目根目录并加载模块"),
+    md(
+        """
+## 1. 找到项目根目录并加载模块
+
+ModelScope 的 Gallery 会把上传的文件**平铺**到仓库根目录，所以 `src/` 这层
+可能不存在。这里两种布局都支持：有 `src/` 就按包导入，只有平铺的 `.py`
+就直接把当前目录加进 `sys.path`。
+"""
+    ),
     code(
         """
 from pathlib import Path
+import importlib.util
 import os
 import sys
+import types
 
 ROOT = Path.cwd()
-while ROOT != ROOT.parent and not (ROOT / "pyproject.toml").exists():
-    ROOT = ROOT.parent
 
-if not (ROOT / "pyproject.toml").exists():
-    raise RuntimeError("Run this notebook from the amd-modelscope-lab project.")
+# ModelScope Gallery flattens uploaded files into the repository root, so the
+# src/ package directory may not exist. Support both layouts.
+if (ROOT / "src" / "amd_lab").is_dir():
+    sys.path.insert(0, str(ROOT / "src"))
+    LAYOUT = "package (src/amd_lab)"
+elif (ROOT / "client.py").is_file() and (ROOT / "benchmark.py").is_file():
+    sys.path.insert(0, str(ROOT))
+    # The upload drops the package directory, so rebuild amd_lab from the loose
+    # modules before any cell imports it.
+    MODULES = (
+        "benchmark", "article", "client", "config", "fonts", "metrics",
+        "prompts", "report",
+    )
+    package = types.ModuleType("amd_lab")
+    package.__path__ = [str(ROOT)]
+    # Relative imports inside the modules need __version__ on the package.
+    package.__version__ = "0.1.0"
+    sys.modules["amd_lab"] = package
+    for name in MODULES:
+        path = ROOT / f"{name}.py"
+        if not path.is_file():
+            continue
+        spec = importlib.util.spec_from_file_location(f"amd_lab.{name}", path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[f"amd_lab.{name}"] = module
+        spec.loader.exec_module(module)
+        setattr(package, name, module)
+    sys.modules["amd_lab"] = package
+    LAYOUT = f"flattened ({len(package.__path__) and len(MODULES)} modules rebound)"
+else:
+    raise RuntimeError(
+        "Neither src/amd_lab nor the flattened module files were found. "
+        "Run this notebook from the amd-modelscope-lab project."
+    )
 
-sys.path.insert(0, str(ROOT / "src"))
 print(f"project root: {ROOT}")
+print(f"layout:       {LAYOUT}")
 """
     ),
     md(
@@ -148,13 +188,21 @@ if MODE == "live":
     out_path = ROOT / "article" / "amd-model-api-practice.md"
 else:
     out_path = run_dir / "article-preview.md"
-render_article(
-    run_dir,
-    template_path=ROOT / "article" / "template.md",
-    out_path=out_path,
-    allow_mock=(MODE == "mock"),
-)
-print(out_path)
+
+template = ROOT / "article" / "template.md"
+if template.is_file():
+    render_article(
+        run_dir,
+        template_path=template,
+        out_path=out_path,
+        allow_mock=(MODE == "mock"),
+    )
+    print(out_path)
+else:
+    # The Gallery upload is flattened and drops article/template.md, so article
+    # rendering is skipped instead of failing the whole notebook.
+    print(f"template not found at {template}; skipped article rendering.")
+    print(f"report is available at: {run_dir / 'report.md'}")
 """
     ),
     md(

@@ -1,5 +1,14 @@
 # HANDOFF
 
+> 2026-10-29 22:25 更新：**活动规则页已找到并读取，Notebook 可执行性已修复**。
+> `modelscope.cn/events/247/开发者激励计划玩法说明` 是唯一的规则页（1.0 口径，
+> 报名截止 2026-09-30 已结束），它把「全部 Cell 执行通过，无报错」列为
+> 灵感流 Notebook 路径的审核维度。实测三个 notebook 在 ModelScope 的扁平
+> 上传布局下**原来都会报错**，已全部修好并本地跑通，证据见
+> `evidence/notebook-execution-20261029-222500.json`。
+> 另外确认 `DELETE /api/v1/gallery` 不对外开放，已发布的 gallery
+> **无法删除、无法替换文件**，所以执行版 notebook 只能作为仓库交付物存在。
+
 > 2026-10-29 22:06 更新：**3 篇全部发布上线，达到每魔搭 ID 上限**。
 > 第 3 篇 `https://modelscope.cn/gallery/Michaelqiu/glm-53-flash-reasoning-token-budget`
 > 个人主页 `modelscope.cn/profile/Michaelqiu` 现在列出 3 个 gallery，无残留。
@@ -34,6 +43,75 @@
 
 第 2 篇证据：`evidence/gallery-403-published-20261029-215617.json`
 第 3 篇证据：`evidence/gallery-token-budget-published-20261029-220314.json`
+
+### 活动规则页的关键信息（2026-10-29 读取）
+
+URL：`https://modelscope.cn/events/247/%E5%BC%80%E5%8F%91%E8%80%85%E6%BF%80%E5%8A%B1%E8%AE%A1%E5%88%92%E7%8E%A9%E6%B3%95%E8%AF%B4%E6%98%8E`
+
+这是 **1.0 口径**（GPU 时长奖励，报名截止 2026-09-30，页面显示已结束）。
+2.0 的积分规则只在微信原文里，没有独立的 2.0 活动页。
+两代规则的**发布位置要求一致**，所以 1.0 页面的审核维度对 2.0 同样有参考价值：
+
+| 路径 | 内容要求 | 单次奖励 | 路径上限 |
+|---|---|---|---|
+| 前置注册 | 完成 AMD 开发者计划注册 | +100 小时 | +100 小时 |
+| 路径一：开发者实践 | 发布原创技术文章 | +25 小时/篇 | +50 小时 |
+| 路径二：灵感流 | 发布 Notebook 代码实践 | +50 小时/篇 | +150 小时 |
+
+发布时必须携带标签 **`AMD GPU激励计划`**（三篇都已带）。
+路径二的四个审核维度：
+
+1. **自动化运行测试：全部 Cell 执行通过，无报错**
+2. 代码注释完整性：关键步骤有中文/英文注释
+3. 环境配置说明：requirements.txt 或安装指令完整
+4. 技术相关性：与 AMD GPU / ROCm 相关
+
+> 注意 3：只有第 1 篇上传了 `requirements.txt`，第 2、3 篇没有。
+> 但这两个 notebook 只用标准库 + `requests`，第 3 篇甚至只读本地 json。
+
+### Notebook 可执行性修复（本轮实际改动）
+
+ModelScope Gallery 会把上传的文件**平铺**到仓库根目录（没有 `src/`，
+没有 `pyproject.toml`），所以原来的 notebook 在平台上一跑就炸。四个缺陷：
+
+1. `adp_403_troubleshooting.ipynb` 第 1 个 cell 把 `import json` / `import os`
+   写在「有 token 才执行」的分支里，无 token 时后续 cell 直接 `NameError`。
+2. `adp_403_troubleshooting.ipynb` 和 `reasoning_token_budget.ipynb`
+   从 `outputs/<run>/calls.jsonl` 读证据文件，但上传后文件在根目录，路径 404。
+3. `amd_model_api_benchmark.ipynb` 第 1 个 cell 找不到 `pyproject.toml`
+   就 `raise RuntimeError`，而扁平上传里根本没有这个文件。
+4. `amd_model_api_benchmark.ipynb` 最后一个 cell 依赖 `article/template.md`，
+   扁平上传后同样找不到，`FileNotFoundError`。
+
+修法：
+
+- 第 1 个 cell 同时支持 `src/amd_lab` 包布局和扁平布局；扁平时用
+  `importlib` 把 8 个散落模块重新绑成 `amd_lab` 包（模块内部是相对导入
+  `from . import __version__`，所以必须先往 `sys.modules` 里注册包并补
+  `__version__ = "0.1.0"`）。
+- 证据文件路径改成「根目录优先，嵌套路径兜底」。
+- 模板找不到时跳过文章渲染并打印可用的 `report.md`，不再让整个 notebook 失败。
+
+复现命令：
+
+```powershell
+python scripts/execute_notebooks.py
+```
+
+输出三个 `OK ... N cells executed`。`scripts/diag_flat_layout.py`
+可以单独在扁平环境里回放某一个 notebook 定位问题。
+
+### 已发布内容不可替换（重要约束）
+
+`DELETE /api/v1/gallery` 对所有参数形态（`Gid` / `gid` / `Id` / `Path+Owner`）
+都返回 `400 Code 10026801000`，说明删除接口不对外开放。
+编辑页也没有源文件 input（只有封面 `smImg`），所以**已发布 gallery 的文件
+无法从外部替换**。
+
+结论：执行版 notebook 只能作为仓库交付物存在。要让它上线，需要你用创建表单
+重新走一遍（Path 可以指定成原来的值，URL 就不会变），这会占用一次「重建」
+而不是新增一篇，所以 3 篇上限不受影响。
+
 
 #### 第 2 篇发布踩坑（新知识）
 
