@@ -8,12 +8,39 @@
 
 | # | 文章步骤 | 当前状态 | 还缺什么 |
 |---|---|---|---|
-| 1 | 在魔搭体验 AMD GPU Model API | 代码和 Notebook 已准备好 | 你的 ModelScope Token |
-| 2 | 用完 10 次初始免费调用 | 一条命令即可执行，默认矩阵正好 10 次 | 你的确认与 Token |
-| 3 | 进入 Model API 页面完成 ADP 注册 | 未执行 | 你本人登录并填写资料 |
-| 4 | 解锁按量调用 + 100 小时 Notebook | 未验证 | 完成第 3 步后在「我的 Notebook」确认 |
+| 1 | 在魔搭体验 AMD GPU Model API | **已完成** | `doctor` 两个端点 HTTP 200 |
+| 2 | 用完 10 次初始免费调用 | **已完成** | 10/10 成功，`outputs/run-live-20261029-205044` |
+| 3 | 进入 Model API 页面完成 ADP 注册 | **未完成** | 见下方「当前唯一阻塞点」 |
+| 4 | 解锁按量调用 + 100 小时 Notebook | **部分完成** | Notebook 100 小时已到账；API 调用资格还没解放 |
 | 5 | 在魔搭发布 AMD GPU / Model API 内容 | 文章、Notebook、封面已准备 | 你本人登录并发布 |
 | 6 | 获得 Radeon Cloud 时长或积分 | 未发生 | 审核通过后由平台发放 |
+
+## 当前唯一阻塞点：API 调用资格要单独绑 ADP
+
+10 次免费额度确实用完了，网关返回：
+
+```json
+{"error":{"code":"adp_enrollment_required",
+ "details":{"trial_used":10,"trial_limit":10}}}
+```
+
+**坑在这里**：「我的 Notebook」页面已经显示「方式三 AMD GPU环境 剩余额度
+100小时00分钟」，看着像 ADP 注册好了，但 **API 网关那边不认这个状态**。
+Notebook 额度和 API 调用资格是两个独立系统。
+
+需要你本人做的只有一步：打开下面这个链接，点「前往认证」，在 AMD 官方页面
+完成 OAuth 授权（用你已有的 ADP 账号）。
+
+```text
+https://amd-dev-llm-gateway.ms.show/v1/integrations/adp/connect?ticket=<每次重新获取>
+```
+
+上面的 ticket 是一次性的。重新获取的方式：对任一 AMD 端点发一次请求，从 403
+响应体的 `details.enrollment_url` 里取最新的。或者直接打开
+`https://www.modelscope.cn/studios/AMD_Dev/LLM-Gateway`，页面会引导到认证。
+
+绑完之后我可以立刻接着跑：`full` 配置是 7 场景 x 2 模型 = 14 次调用，
+把 GLM code 那格也补上真实结果，文章数字会更完整。
 
 ## 二、先确认真实活动状态
 
