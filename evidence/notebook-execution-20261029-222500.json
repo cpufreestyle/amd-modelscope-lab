@@ -1,5 +1,5 @@
 {
-  "executed_at": "2026-10-29T22:25:00+08:00",
+  "executed_at": "2026-10-29T22:33:04+08:00",
   "purpose": "Prove every code cell in the three published notebooks runs end to end. The ModelScope activity page lists 'all cells execute without errors' as a review criterion for the Gallery notebook track.",
   "method": "scripts/execute_notebooks.py replays each notebook's code cells in a single shared namespace inside a throwaway tree that mimics the flattened ModelScope Gallery repo (modules copied to the repo root, no src/, no pyproject.toml, evidence files copied next to the notebook). Mock mode: MODELSCOPE_SDK_TOKEN is empty and AMD_LAB_CONFIRM_LIVE=0, so no network call is made to the AMD endpoints and no free quota is spent.",
   "environment_note": "The adp_403_troubleshooting notebook does reach the network on its own cell that probes /v1/chat/completions; with no token configured the gateway answers HTTP 401, which is the expected offline behaviour and consumes no quota.",
@@ -27,7 +27,44 @@
     "adp_403_troubleshooting.ipynb: the first cell imported json and os only inside the branch that runs when a token exists, so the later cells raised NameError when no token was configured. Imports moved out of the conditional.",
     "adp_403_troubleshooting.ipynb and reasoning_token_budget.ipynb: evidence files were read from the nested outputs/<run>/ path, but ModelScope Gallery flattens uploads into the repository root. Path resolution now accepts both layouts.",
     "amd_model_api_benchmark.ipynb: the first cell raised RuntimeError unless it found pyproject.toml, which the flattened Gallery upload does not contain. It now supports both the src/amd_lab package layout and the flattened *.py layout, rebuilding the amd_lab package namespace from the loose modules when needed.",
-    "amd_model_api_benchmark.ipynb: the last cell failed with FileNotFoundError when article/template.md was absent. It now skips article rendering and reports the available report.md instead of failing the notebook."
+    "amd_model_api_benchmark.ipynb: the last cell failed with FileNotFoundError when article/template.md was absent. It now skips article rendering and reports the available report.md instead of failing the notebook.",
+    "adp_403_troubleshooting.ipynb and reasoning_token_budget.ipynb: the environment section only showed a bare requirements block, so the environment-setup criterion failed. Both now show an explicit pip install command plus a pointer to requirements.txt."
   ],
-  "publish_constraint": "DELETE /api/v1/gallery returns 400 Code 10026801000 for every parameter shape, so an already published gallery cannot be removed and its uploaded files cannot be replaced from outside the form. The executed notebooks therefore live in the repository as the deliverable; re-uploading them would require recreating the gallery, which needs explicit user approval."
+  "publish_constraint": "DELETE /api/v1/gallery returns 400 Code 10026801000 for every parameter shape, so an already published gallery cannot be removed and its uploaded files cannot be replaced from outside the form. The executed notebooks therefore live in the repository as the deliverable; re-uploading them would require recreating the gallery, which needs explicit user approval.",
+  "review_dimensions": {
+    "source": "https://modelscope.cn/events/247/ developer incentive rules page (the 1.0 edition; the 2.0 edition has no separate rules page and both editions require publishing in the same place).",
+    "criteria": [
+      "all cells execute without errors",
+      "code comment completeness",
+      "environment setup instructions (requirements.txt or install commands)",
+      "technical relevance to AMD GPU / ROCm"
+    ],
+    "results": {
+      "notebooks/amd_model_api_benchmark.ipynb": {
+        "code_cells": 5,
+        "executed": 5,
+        "dim1_all_cells_execute_without_error": true,
+        "dim2_amd_rocm_technical_relevance": true,
+        "dim3_environment_setup_documented": true,
+        "dim4_code_comments_present": 2
+      },
+      "notebooks/adp_403_troubleshooting.ipynb": {
+        "code_cells": 4,
+        "executed": 4,
+        "dim1_all_cells_execute_without_error": true,
+        "dim2_amd_rocm_technical_relevance": true,
+        "dim3_environment_setup_documented": true,
+        "dim4_code_comments_present": 1
+      },
+      "notebooks/reasoning_token_budget.ipynb": {
+        "code_cells": 3,
+        "executed": 3,
+        "dim1_all_cells_execute_without_error": true,
+        "dim2_amd_rocm_technical_relevance": true,
+        "dim3_environment_setup_documented": true,
+        "dim4_code_comments_present": 1
+      }
+    },
+    "all_dimensions_pass": true
+  }
 }

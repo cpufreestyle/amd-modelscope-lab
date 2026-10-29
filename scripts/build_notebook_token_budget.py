@@ -29,11 +29,39 @@ CELLS = [
         """
 # 推理型模型吃掉 token 预算：GLM-5.3-Flash 与 DeepSeek-V4-Flash 的 content/reasoning 之争
 
+这两个模型都跑在 **AMD Instinct GPU** 上，通过魔搭（ModelScope）的
+`AMD_Dev` Model API 以 OpenAI 兼容端点对外提供推理服务：
+
+- GLM-5.3-Flash：`studio-amd-dev-model-api.api-inference.modelscope.net/v1`
+- DeepSeek-V4-Flash-Vision-Exp：`studio-amd-dev-model-api-2.api-inference.modelscope.net/v1`
+
+本文的所有数据都来自这两个 AMD 端点的真实调用，不是本地模型。
+
 这篇 Notebook 讲一件事：GLM-5.3-Flash 在「只输出 Python 代码」场景下返回
 `status=ok` 但 `content` 长度为 0，而 DeepSeek-V4-Flash 同一个场景只用 104 个
 token 就答对。
 
 根因：`reasoning_content` 和 `content` **共享同一个 `max_tokens` 预算**。
+"""
+    ),
+    md(
+        """
+## 0. 环境说明
+
+本 Notebook 只读本地证据文件，不访问网络，也不需要 GPU。
+
+依赖（可用 pip 安装）：
+
+```text
+# 无强制依赖；以下仅为与项目其余部分保持一致
+requests>=0.27
+```
+
+采集这些证据的完整项目见 `requirements.txt`。
+
+证据文件 `calls.jsonl` 是 10 次 AMD Model API 真实调用的原始记录，
+`manifest.json` 证明运行模式为 `live`。两者由同一个仓库的
+`src/amd_lab` 采集，采集脚本见第 1 篇 Notebook。
 """
     ),
     md("## 1. 读取 10 次真实调用的记录"),

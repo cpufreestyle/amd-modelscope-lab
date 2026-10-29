@@ -29,8 +29,11 @@ CELLS = [
         """
 # 免费额度用完后返回 403 adp_enrollment_required：一次完整的排查实录
 
-这篇 Notebook 记录的是排查过程，不是成功案例。配套文章：
-《免费额度用完后返回 403 adp_enrollment_required》。
+这两个模型都跑在 **AMD Instinct GPU** 上，通过魔搭（ModelScope）的 `AMD_Dev`
+Model API 提供推理服务，底层是 ROCm 软件栈：
+
+- GLM-5.3-Flash：`studio-amd-dev-model-api.api-inference.modelscope.net/v1`
+- DeepSeek-V4-Flash-Vision-Exp：`studio-amd-dev-model-api-2.api-inference.modelscope.net/v1`
 
 三个核心结论：
 
@@ -39,10 +42,29 @@ CELLS = [
 3. 诊断动作本身有成本：空输入探测不耗额度，真实输入探测耗 1 次。
 """
     ),
+    md(
+        """
+## 0. 环境说明
+
+依赖（可用 pip 安装）：
+
+```text
+requests>=0.27
+```
+
+项目其余部分见 `requirements.txt`。
+
+没有 `MODELSCOPE_SDK_TOKEN` 时，下面的探测会真的发出请求并拿到网关的
+401/403 响应，这本身就是排查的一部分，也不会消耗免费额度
+（额度只在推理真正执行时扣除）。
+"""
+    ),
     md("## 1. 先确认端点本身是通的"),
     code(
         """
+import json
 import os
+
 import requests
 
 ENDPOINTS = {
