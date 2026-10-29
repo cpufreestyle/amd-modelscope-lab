@@ -225,6 +225,35 @@ Notebook 额度 ≠ API 调用资格。
 已存证据：`evidence/mynotebook-adp-100h.png`（100 小时）、
 `evidence/adp-connect-page.png`（ADP 绑定入口）。
 
+### 2026-10-29 真正的阻塞点：AMD 侧根本还没登录
+
+用户说「已经登录 / 允许」之后又测了一次，**仍然 403**，ticket 会刷新
+（说明是新请求，不是缓存）。顺着最新 ticket 打开 AMD OAuth 页面，
+看到的是 `developer.amd.com.cn/login`，再打开
+`https://developer.amd.com.cn/` 首页，页面明确写着
+**「未登录 / 登录后可领取 AMD 开发者积分」**。
+
+结论：**ModelScope 账号和 AMD AI 开发者计划是两个独立账号体系**。
+魔搭「我的 Notebook」那 100 小时是 ModelScope 侧自动发的，不要求 AMD 密码；
+但 API 调用资格的 OAuth 授权必须登录 AMD 开发者计划，`scope=amdid`。
+
+所以第 3 步不是「点一下允许」能完成的，需要你本人：
+
+1. 在 `https://developer.amd.com.cn/register` 用手机号或邮箱**注册 AMD 账号**
+   （如果已有 AMD ID 就直接登录）；
+2. 然后用最新 ticket 打开
+   `https://amd-dev-llm-gateway.ms.show/v1/integrations/adp/connect?ticket=...`
+   点「前往认证」，在 AMD 页面登录并同意授权；
+3. 授权会跳回 `amd-dev-llm-gateway.ms.show/v1/integrations/adp/oauth/callback`。
+
+ticket 是一次性的，每次都会变。要拿最新的，对任一 AMD 端点发一次请求，
+从 403 响应体的 `details.enrollment_url` 里取（脚本见
+`scripts/` 里的用法，或用 `python -m amd_lab doctor` 也能触发）。
+
+证据：`evidence/amd-oauth-login.png`（AMD 登录页，验证码/密码登录双 tab）。
+
+> 这一步只能你本人做：涉及 AMD 账号密码和短信验证码，我不代填。
+
 ### 429 vs 403 的区别（文章里已写成工程细节）
 
 - `429 admission_unavailable`「当前使用人数较多，请稍后再试」→ 限流，可重试；
