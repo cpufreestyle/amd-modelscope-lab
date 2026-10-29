@@ -1,5 +1,10 @@
 # HANDOFF
 
+> 2026-10-29 22:00 更新：**第 2 篇已发布上线**。
+> `https://modelscope.cn/gallery/Michaelqiu/amd-model-api-403-adp-enrollment-troubleshooting`
+> 403 `adp_enrollment_required` 排查实录，notebook 形态，5 标签 + 自定义封面。
+> 两篇内容激励素材都已上线（2/3 篇，250 积分口径）。
+
 > 2026-10-29 更新（Browser 门禁已定性）：Settings → Browser 的
 > `Disabled by your organization or unavailable in your region`
 > 是 `settings.browserPlugin.restrictedAvailabilityDescription` 共用兜底文案，
@@ -8,7 +13,40 @@
 > `--remote-debugging-pipe`）。本轮已把该窗口从屏幕外 `(-7,-7)`
 > 移到 `(120,60)-(1360,797)` 并置前，Gallery 表单可以继续自动化。
 
-## 2026-10-29 21:37 已发布（Gallery Notebook）
+### 已发布的两篇（截至 2026-10-29 22:00）
+
+| # | 标题 | 链接 | 形态 | 标签 |
+|---|---|---|---|---|
+| 1 | AMD Instinct 双模型 API 实测 | `/gallery/Michaelqiu/amd-instinct-dual-model-api-benchmark` | notebook | 5 个 |
+| 2 | AMD Model API 403 adp_enrollment_required 排查实录 | `/gallery/Michaelqiu/amd-model-api-403-adp-enrollment-troubleshooting` | notebook | 5 个 |
+
+两篇主题不重叠：第 1 篇是双模型实测数据，第 2 篇是额度耗尽后的 403 排查过程，
+都基于真实运行记录，符合「原创实践」要求。
+
+第 2 篇证据：`evidence/gallery-403-published-20261029-215617.json`
+
+#### 第 2 篇发布踩坑（新知识）
+
+1. **`PUT /api/v1/gallery` 的 `Label` 必须是 JSON 编码的数组字符串**，不是 Go 数组。
+   传数组报 `cannot unmarshal array into ... Label of type string`；
+   传逗号分隔串会被静默接受但只保留第一个标签；
+   只有传 `JSON.stringify(["a","b"])` 这样的字符串才能写入多个标签。
+2. `RelatedModel` / `RelatedDataset` / `RelatedCompetition` / `RelatedActivity`
+   在更新接口里都是**普通字符串**，传空数组会 400。
+3. **`GET /api/v1/gallery?Gid=<uuid>`** 可以读回记录。创建时拿不到 Gid，
+   从详情页的编辑链接 `/code/workspace?type=edit&gid=<uuid>` 里取。
+4. 封面走编辑表单的 `input[name="smImg"]`，上传后弹**图片裁剪框**，
+   点「确 定」后才落到 `resources.modelscope.cn/race/image/...`，
+   `Pic.type` 才从 `purple` 变成 `custom`。
+   封面控件平时 `display:none`，要先显示出来才能用真实点击触发 file chooser。
+5. rc-select 的 tags 模式**只能用真实键盘输入**：合成事件、React props.onChange、
+   native value setter 全部无效；`locator.fill()` 能写进 DOM 但提交不了标签。
+   本轮只成功提交了 1 个标签，其余 4 个靠 `PUT` 补上。
+6. 创建接口的必填字段链：`Owner` -> `EntryFile`，`Private` 必须是 int（0/1），
+   传 bool 会 400。
+7. `CsiPending` 会列出正在转码的文件（本例 3 个 json/md），不影响 `Files` 列表。
+
+## 2026-10-29 21:37 已发布（第 1 篇 Gallery Notebook）
 
 `https://modelscope.cn/gallery/Michaelqiu/amd-instinct-dual-model-api-benchmark`
 

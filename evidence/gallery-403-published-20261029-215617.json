@@ -1,0 +1,41 @@
+{
+  "published_at": "2026-10-29T21:56:17+08:00",
+  "url": "https://modelscope.cn/gallery/Michaelqiu/amd-model-api-403-adp-enrollment-troubleshooting",
+  "gid": "64211b74-c887-4ae3-af72-e97edc4ae0a1",
+  "name": "AMD Model API 403 adp_enrollment_required 排查实录",
+  "path": "amd-model-api-403-adp-enrollment-troubleshooting",
+  "owner": "Michaelqiu",
+  "category": "notebook",
+  "entry_file": "adp_403_troubleshooting.ipynb",
+  "private": false,
+  "tags": [
+    "AMD GPU激励计划",
+    "AMD Model API",
+    "ROCm",
+    "ADP",
+    "排错"
+  ],
+  "cover": "https://resources.modelscope.cn/race/image/7166880e-ea18-4970-84be-6d1c0986cb7b.png",
+  "cover_type": "custom",
+  "source_files": [
+    "adp_403_troubleshooting.ipynb",
+    "adp-403-troubleshooting.md",
+    "cover-403.png",
+    "gradio-noauth-gate-probe.json",
+    "router-gate-both-models.json"
+  ],
+  "verified": {
+    "detail_page_200": true,
+    "title_matches_name": true,
+    "five_tags_present": true,
+    "custom_cover_not_default": true,
+    "entry_file_set": true,
+    "public": true
+  },
+  "notes": [
+    "Created via POST /api/v1/gallery with Owner, EntryFile, Private(int 0), Category, Name, Path.",
+    "Tags written via PUT /api/v1/gallery. On the update endpoint Label is a JSON-encoded array STRING, not a Go array; RelatedModel/Dataset/Competition/Activity are plain strings.",
+    "Cover uploaded through the edit form smImg input (crop modal), which is why Pic.type is custom.",
+    "CsiPending lists three files still being transcoded; they remain listed in Files."
+  ]
+}
