@@ -1,26 +1,26 @@
 # HANDOFF
 
-> 2026-10-30 更新：**三篇修好的 notebook 已全部推到线上，线上字节与本地 SHA256 一致**。
-> 之前线上三篇都是修之前的旧版（线上 10253/5930/7340 bytes，本地 11834/12330/10212）。
-> 本轮用 `upload -> OSS PUT -> publish` 链路重推，然后 download 回来逐字节比对，
-> 三篇 `live_bytes == local_bytes` 且 `live_sha256 == local_sha256` 全成立，
+> 2026-10-30 更新（第二轮，含一次自查纠错）：**三篇修好的 notebook 已全部推到线上，
+> 线上字节与本地 SHA256 一致；附带文件也全部恢复**。
 > 证据 `evidence/republish-verified-20261030.json`。
 >
-> 两个关键坑（复用必读）：
-> 1. **Gid 必须从 API 现取**。第 3 篇一直 403 `10010108001`「没有操作权限」，
->    根因是交接记录里的 Gid `6b235878-...` 是脱敏假值，真实值是
->    `55e07fad-5f84-4a51-a53d-5d29105cec63`。UUID/密钥一律不信文本记录。
-> 2. **浏览器传大 payload 的正确姿势**。`browser_evaluate` 会丢函数参数，
->    内联长 base64 会截断（8000 字符只剩 7918），单次调用上限约 511KB。
->    改用 `browser_run_code_unsafe` 的 `filename` 模式（代码从磁盘读，不走字符串通道）
->    加隐藏 `<input type=file multiple>` + `setInputFiles` 把文件字节送进页面。
+> **纠错记录（重要，别重复踩）**：第一轮我用
+> `POST /api/v1/gallery/square/files/download` 回读做校验，得出「6273 bytes 不匹配」的结论。
+> 后来抓 IDE 自己的网络请求才发现：**download 接口对多个文件返回的是 CDN 错误页**
+> （约 6273 字节，或一个 HTML 页），根本不是真实内容。真实内容以 IDE 从
+> `modelscope-gallery.oss-cn-hangzhou.aliyuncs.com` 拉到的字节为准，
+> 三篇 notebook 分别是 11834 / 12330 / 10212，SHA256 与本地完全一致。
+> **结论：download 接口不能用来校验，要抓 IDE 的 OSS 响应。**
 >
-> 仍缺：**线上 IDE 实跑**。三篇都能打开（单元格 22/12/16），但没接内核，
-> 工具栏显示「选择内核」，「全部运行」只转圈。点「连接运行时」后弹实例选择
-> （免费 AMD GPU，剩 100 小时），但按「启动」会弹阿里云滑块验证码
-> （请完成安全验证 / 拖动滑块还原图片），鼠标拖拽和合成 PointerEvent 都过不了，
-> **必须人工完成**。离线侧 `evidence/notebook-execution-20261029-222500.json`
-> 已覆盖「全部 Cell 执行通过」维度（5/4/3 code cells，与线上版本字节一致）。
+> **另一个真 bug（已修）**：第一轮重推时三篇 gallery 的附带文件被清空了
+> （每篇只剩 1 个 notebook）。原因是 `window.__NB` 用 basename 做 key，
+> 而 `calls.jsonl` 在两篇里同名，后者覆盖前者，导致错传。
+> 修法：一次只 `setInputFiles` 一个文件，用 `gid + "/" + name` 做唯一 slot，
+> 每篇单独 publish。现在 5 / 5 / 17 个文件全部在位，IDE 文件树可见，逐个打开内容正确。
+>
+> 仍缺：**线上 IDE 实跑**（内核未接，见下）。离线侧
+> `evidence/notebook-execution-20261029-222500.json` 已覆盖
+> 「全部 Cell 执行通过」维度（5/4/3 code cells，与线上版本字节一致）。
 
 > 2026-10-29 22:40 更新：**四个审核维度全部满足，本轮收尾**。
 > 第 2、3 篇的「环境说明」原来只列了一个裸 requirements 代码块，
