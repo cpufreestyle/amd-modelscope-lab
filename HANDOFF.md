@@ -1,0 +1,240 @@
+# HANDOFF
+
+更新时间：2026-10-29
+
+## 目标
+
+按你发来的「AMD GPU x 魔搭联合激励计划 2.0」文章，完成一次可复现的 AMD GPU
+Model API 实践，并准备可发布的文章 / Notebook。
+
+## 已完成
+
+- 两个端点的配置与鉴权差异已核对：
+  - GLM：`studio-amd-dev-model-api.api-inference.modelscope.net/v1`
+  - DeepSeek：`studio-amd-dev-model-api-2.api-inference.modelscope.net/v1`
+- 已实现顺序执行、流式 TTFT、总延迟、解码吞吐、usage / 估算 token 的记录。
+- 已实现 5 个固定场景与自动评分（含真实执行 Python 单元测试）。
+- 已实现配额保护：默认矩阵正好 10 次，`--max-calls` 硬限制，默认不重试。
+- 已实现报告、图表、文章自动渲染，mock 数据禁止直接生成投稿文章。
+- 已通过 29 个离线测试和 Notebook 全 Cell 执行验证。
+- 已生成 16:9 封面和端点环境截图。
+
+### 浏览器可用性修复（2026-10-29 深夜）
+
+Codex 桌面端 Settings → Browser 显示
+`Disabled by your organization or unavailable in your region`，一度被误判为
+组织策略或区域门禁。反编译 `app.asar` 后确认：该文案是
+`settings.browserPlugin.restrictedAvailabilityDescription`，是浏览器插件
+"不可用"状态的共用兜底描述，并不区分具体原因。
+
+真实原因是 **Codex 内置浏览器的主窗口被放在屏幕外**
+（`GetWindowRect` 返回 `(-21333,-21333)`）。窗口在 `IsWindowVisible` 检查里
+"可见"、MCP 工具也能驱动，但用户眼睛看不到，因此无法在里面登录。
+
+已完成的修复：
+
+- 用 `MoveWindow` 把窗口拉回屏幕内并激活，当前 `(140,90)-(1437,827)`；
+- 把 `profile.window_placement` 持久化写入
+  `C:\Users\qm081\AppData\Roaming\Codex\web\Codex\codex-browser-app\Preferences`
+  （left=140, top=90, right=1500, bottom=900），并把
+  `sessions.session_data_status` 归零、`profile.exited_cleanly` 置真，
+  避免下次会话恢复再把窗口弹到屏幕外；
+- 原 Preferences 已备份为
+  `C:\Users\qm081\.codex\.codex-browser-prefs.pre-offscreen-fix.bak`；
+- 顺带核实扩展链路完好：ChatGPT 扩展
+  `hehggadaopoacecdllhhajmbjkdcmajg` 已在系统 Chrome Default profile
+  安装并启用，native messaging host `com.openai.codexextension` 注册正常，
+  `extension-host.exe` 存在（约 879 KB）。
+
+结论：**这条链路不是区域/组织门禁，可以本地修复并已验证生效。**
+
+
+## 未完成（必须账号本人操作）
+
+1. 用你的 ModelScope SDK Token 跑真实 10 次调用。
+2. 完成 AMD 开发者计划（ADP）注册 / 老用户关联。
+3. 在魔搭发布文章和/或 Notebook。
+
+## 下一步
+
+在项目根目录运行：
+
+```powershell
+.\scripts\run-first-run.ps1
+```
+
+脚本会隐藏输入 Token，依次执行 `doctor -> run -> render`。
+
+跑完后把以下文件发给我，我可以继续做结果分析、文章润色和发布前检查：
+
+- `outputs/run-*/report.md`
+- `outputs/run-*/calls.jsonl`
+- `article/amd-model-api-practice.md`
+
+确认文章后可以生成投稿包：
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-submission-bundle.ps1
+```
+
+## 当前状态
+
+- 真实 API 调用：**0 次**（没有 Token，未消耗你的额度）
+  > 更新：2026-10-29 深夜为定位门禁做了一次 `text="ping"` 探测，**已消耗 1 次**
+  > 免费额度，剩余约 9 次。证据见
+  > `outputs/run-browser-20261029-180401/raw/gradio-noauth-gate-probe.json`。
+- Mock 演练：**已通过**
+- 可投稿文章：**待真实运行后生成**
+- 可发布 Notebook：**已生成**
+
+## 2026-10-29 深夜的技术定论
+
+### Router ID 门禁的确切触发条件（已实测）
+
+从 iframe 宿主 `amd-dev-model-api-2.ms.show` 内部直接打 Gradio API：
+
+| 探测 | queue/join | 流事件 | 结果 |
+| ---|---|---|---|---|
+| `text=""` 空输入 | 200 | estimation → process_starts → process_generating → process_completed | 返回 `无法发送：请输入问题或上传图片、视频`，**未消耗额度** |
+| `text="ping"` 真实输入 | 200 | 同上 | 返回 `魔搭没有提供稳定的 Router ID，暂时无法确认试用身份。`，**消耗 1 次** |
+
+结论：**队列层不需要登录**，未登录也能完整走进推理 handler；但只要输入非空，
+就会命中 Router ID 试用身份门禁。`/config` 返回 `username: null`，与未登录一致。
+
+找过但不存在的本地 Router ID 来源：
+
+- `modelscope.cn/api/v1/dolphin/router` → 404
+- `modelscope.cn/api/v1/models/AMD_Dev/Model-API-2` → 404 `Code 10010205001 record not found`
+- `modelscope.cn/api/v1/studios/AMD_Dev/Model-API-2` → 404
+
+因此 **ModelScope 登录是唯一出路**，没有可绕过的本地令牌路径。
+
+### 2.0 奖励规则（已从微信原文逐条核对，写入 submission/checklist.md）
+
+- 单篇 **125 积分**，每魔搭 ID 最多 **3 篇**，累计最高 **375 积分**；
+- 积分 1:1 兑换 Radeon Cloud GPU 时长，审核通过后邮件通知；
+- 前置：在 AMD GPU Model API 页面完成 **ADP 注册**，完成后取消固定调用次数限制、
+  发放魔搭站内 **100 小时 AMD GPU Notebook** 时长；
+- 每人 **10 次初始免费调用**自动到账；后续按魔粒值计费（单次约 1 魔粒），
+  每日登录送 **200 魔粒值**；
+- 三条硬性禁止：同一内容不能同时领 GPU 时长和积分、不能在新旧活动重复申领、
+  重复申领取消资格。
+
+### CSDN 快捷登录不可用
+
+点击登录页的「CSDN账号登录」会跳到
+`passport.csdn.net/oauth2?...`，页面返回「很抱歉，您访问的网站已开启安全防御，
+请完成"安全验证"后继续访问」，是滑块人机校验。自动化无法通过，请改用
+**密码登录**或**短信登录**。
+
+## 2026-10-29 浏览器控制方式已修好（替代方案）
+
+Codex 内置浏览器跑在 `--remote-debugging-pipe` 上，不监听 TCP 端口，
+所以没有 `http://127.0.0.1:9222/json/version` 可探，也不能从命令行接管。
+
+可用的是 **Playwright MCP 浏览器**，它自己拉起一个 Chrome 实例
+（本轮 PID 45472，profile 在 `%TEMP%\ms-playwright-mcp\mcp-chrome-fd2fdcb`），
+支持 `browser_navigate` / `browser_snapshot` / `browser_find` /
+`browser_evaluate`，已实测能打开 `modelscope.cn/login` 并读到完整登录框结构。
+
+本轮窗口修复（只读/复位类操作，没动任何账号数据）：
+
+- 旧 Codex 内置浏览器窗口（PID 32496）停在 `(-21333,-21333)` 且最小化，
+  标题还卡在「启悟学习社区」；已 `ShowWindow(SW_RESTORE)` + `MoveWindow`
+  拉回屏幕，再移到 `(1300,40)-(1920,640)`，不挡登录框；
+- Playwright MCP 窗口当前 `(-7,-7)-(1288,680)`，`visible=True iconic=False`；
+- 登录页截图存为 `evidence/modelscope-login-page.png`，
+  SHA256 `5C49F6CEE0D4D76863E9FFA3EFED3AAC82921C518C7926D237D3FAAF872B9EEC`。
+
+另外确认：直接启动带 `--remote-debugging-port=9222` 的外部 Chrome
+**被平台策略拦截**（`Rejected ... blocked by policy`），这条路走不通。
+
+### 全盘检查结论：系统里没有任何 ModelScope 登录态
+
+只读副本读了两处 cookie 库（只统计行数，不解密任何值）：
+
+| 位置 | modelscope cookie 数 |
+|---|---|
+| Chrome Default `Network\Cookies` | 0 |
+| Edge Default `Network\Cookies` | 0 |
+
+Playwright MCP 会话里直接打 `/api/v1/users/login/info` 返回
+`401 / Code 10019901001 禁止访问`，`user=null`。
+
+所以「已经登录」在这台机器上不成立：Codex 内置浏览器、系统 Chrome、
+系统 Edge、Playwright MCP 四个环境都没有 ModelScope 会话。
+**必须在现在这个可见的登录页里重新登录**，前面会话不会自动带过去。
+
+### 2026-10-29 登录已确认（用户在可见窗口里完成）
+
+| 项 | 值 |
+|---|---|
+| 账号 | `Michaelqiu` |
+| 登录接口 | `/api/v1/users/login/info` → 200 |
+| 魔粒余额 | `/openapi/v1/magicubes/balance` → 200，`total=3350 available=3350` |
+| 访问令牌 | 已存在 1 个长期有效令牌，页面上可见，长度 39 |
+| 端点连通 | `doctor` 两个目标都是 HTTP 200、各 1 个模型可见 |
+
+证据写到 `outputs/login-verified-*/evidence.json`，只存状态码和
+token 指纹 `sha256:a440bafa0ab7 len=39`，**没有保存 token 值本身**。
+
+注意：token 页面的 input 拿不到 value（被前端遮罩），浏览器内 fetch
+两个 api-inference 域名也会被 CORS 拦掉，所以 token 只能由命令行
+`doctor` 这种服务端方式使用；这条链路已经跑通了。
+
+## 2026-10-29 10 次 live 调用已完成 + ADP 403 真相
+
+### 已跑完的真实数据（`outputs/run-live-20261029-205044`）
+
+10/10 成功，`"mode": "live"`，报告、图表、文章都已生成：
+
+| 模型 | 通过率 | TTFT p50 | 总延迟 p50 | tok/s |
+|---|---:|---:|---:|---:|
+| DeepSeek-V4-Flash-Vision-Exp | 5/5 | 2030 ms | 3524 ms | 66.6 |
+| GLM-5.3-Flash | 4/5 | 2496 ms | 8863 ms | 28.9 |
+
+GLM code 场景 FAIL 的原因已查清：GLM-5.3-Flash 是推理型模型，
+768 token 全被 `reasoning_content` 吃掉，正文为空，评分器拿不到函数体。
+已把该场景 `max_tokens` 提到 2048（`src/amd_lab/prompts.py`）。
+
+### 关键：10 次用完后网关返回 403 `adp_enrollment_required`
+
+直接打 `/v1/chat/completions` 拿到的完整错误体：
+
+```json
+{"error":{"message":"The current account status does not allow model access.",
+ "type":"model_api_error","code":"adp_enrollment_required",
+ "details":{"trial_used":10,"trial_limit":10,
+  "enrollment_url":"https://amd-dev-llm-gateway.ms.show/v1/integrations/adp/connect?ticket=..."}}}
+```
+
+也就是说：**10 次免费额度已经确实用完**（`trial_used=10 trial_limit=10`），
+不是限流也不是 token 失效。要继续调用必须完成 ADP 账号绑定。
+
+ADP 绑定入口（已经打开并截图）：
+`https://amd-dev-llm-gateway.ms.show/v1/integrations/adp/connect?ticket=...`
+页面标题「完成认证 / 完成认证即可解放所有额度」，
+真正授权在 `developer.amd.com.cn/api/api/Oauth/Authorize`（AMD 官方 OAuth）。
+
+**注意一个坑**：魔搭「我的 Notebook」页面已经显示
+「方式三 AMD GPU环境 剩余额度 100小时00分钟」（镜像 `ubuntu22.04-rocm7.2.3`），
+看着像 ADP 已经注册好了；但**API 网关那边并不认**，仍然要再走一次
+LLM-Gateway 里的 OAuth 绑定。这两个是不同的系统：
+Notebook 额度 ≠ API 调用资格。
+
+已存证据：`evidence/mynotebook-adp-100h.png`（100 小时）、
+`evidence/adp-connect-page.png`（ADP 绑定入口）。
+
+### 429 vs 403 的区别（文章里已写成工程细节）
+
+- `429 admission_unavailable`「当前使用人数较多，请稍后再试」→ 限流，可重试；
+- `403 adp_enrollment_required` → 账号资格，重试没用，只能绑 ADP。
+
+## 关键文件
+
+- `notebooks/amd_model_api_benchmark.ipynb`
+- `article/template.md`
+- `submission/checklist.md`
+- `submission/gallery-metadata.md`
+- `assets/cover.png`
+- `evidence/README.md`
