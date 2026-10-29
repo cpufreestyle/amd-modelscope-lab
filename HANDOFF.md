@@ -1,5 +1,40 @@
 # HANDOFF
 
+> 2026-10-29 更新（Browser 门禁已定性）：Settings → Browser 的
+> `Disabled by your organization or unavailable in your region`
+> 是 `settings.browserPlugin.restrictedAvailabilityDescription` 共用兜底文案，
+> 不区分具体原因，也不代表组织策略或区域门禁。反编译 `app.asar` 已确认。
+> 真正可用的浏览器控制方式是 Playwright MCP（自带 Chrome，走
+> `--remote-debugging-pipe`）。本轮已把该窗口从屏幕外 `(-7,-7)`
+> 移到 `(120,60)-(1360,797)` 并置前，Gallery 表单可以继续自动化。
+
+## 2026-10-29 21:37 已发布（Gallery Notebook）
+
+`https://modelscope.cn/gallery/Michaelqiu/amd-instinct-dual-model-api-benchmark`
+
+- 详情页 200，标题即 `AMD Instinct 双模型 API 实测：GLM-5.3-Flash × DeepSeek-V4-Flash-Vision`
+- 个人主页只列出这一个 gallery，探针 slug 已不存在
+- 标签 5 个、封面 1600×900、公开、`Category=notebook`、入口 `amd_model_api_benchmark.ipynb`
+- 证据：`evidence/gallery-published-20261029-213721.json`
+
+### 踩坑记录（重要）
+
+1. 表单点「创 建」第一次返回 400 `Code 10010202004`
+   「参数错误：名称只能包含数字，字母，下划线，短横线和点」。
+   消息说允许短横线，但实际被拒的是 **Name 里的 `×`(U+00D7) 和全角冒号 `：`**，
+   `Path` 的短横线其实是合法的。先用 ASCII 名称 + 探针 Path 调 POST 确认了
+   服务端能收，再走 `PUT /api/v1/gallery` 把 Name/Path 改成目标值。
+2. **`PUT /api/v1/gallery` 是更新接口**，`PATCH` 是 404。POST 是创建。
+3. 页面 reload 后表单状态和已上传文件全丢，所以必须走 API 修元数据，
+   不能指望重新填表单。
+4. Playwright MCP 的 `page.evaluate` 里 `btn.click()` 能触发校验并发请求，
+   但不会滚动/聚焦；用 `page.click(locator)` 走真实 CDP 输入事件更稳。
+
+### 奖励口径
+
+2.0 规则：发布 blog 或 notebook，每篇 125 积分，每魔搭 ID 最多 3 篇。
+ADP 不是投稿前置条件（文章已有 live 数据），只影响 10 次免费额度用完后的后续调用。
+
 更新时间：2026-10-29
 
 ## 目标

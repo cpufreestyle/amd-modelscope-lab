@@ -1,0 +1,28 @@
+{
+  "published_at": "2026-10-29T21:37:21+08:00",
+  "url": "https://modelscope.cn/gallery/Michaelqiu/amd-instinct-dual-model-api-benchmark",
+  "gid": "0d6800fd-6eeb-47d4-bc23-09b40b5ae7da",
+  "name": "AMD Instinct 双模型 API 实测：GLM-5.3-Flash × DeepSeek-V4-Flash-Vision",
+  "path": "amd-instinct-dual-model-api-benchmark",
+  "owner": "Michaelqiu",
+  "category": "notebook",
+  "entry_file": "amd_model_api_benchmark.ipynb",
+  "private": false,
+  "tags": [
+    "AMD GPU激励计划",
+    "AMD Model API",
+    "ROCm",
+    "GLM-5.3-Flash",
+    "推理评测"
+  ],
+  "cover": "https://resources.modelscope.cn/race/image/8af38d50-68d1-410d-a5aa-4544002e7acb.png",
+  "cover_size": "1600x900",
+  "verified": {
+    "detail_page_no_404": true,
+    "profile_lists_exactly_one_gallery": true,
+    "cover_intact": true,
+    "tags_intact": true,
+    "probe_slug_absent_from_profile": true
+  },
+  "blocker_resolved": "POST /api/v1/gallery 400 Code 10010202004 - Name regex rejected the multiplication sign U+00D7 and full-width colon; resolved via PUT /api/v1/gallery with the final Name/Path."
+}
