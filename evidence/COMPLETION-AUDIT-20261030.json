@@ -1,0 +1,68 @@
+{
+ "audited_at": "2026-10-30T08:06:55.912500+08:00",
+ "objective": "最快速度完成任务拿到奖励 (AMD x ModelScope 2.0 developer incentive)",
+ "requirements": [
+  {
+   "id": "R1",
+   "requirement": "在魔搭发布 AMD GPU / AMD Model_API 原创实践 notebook，每 ID 最多 3 篇",
+   "evidence": "gallery/list shows 3 notebook-category galleries owned by Michaelqiu, each carrying the AMD GPU激励计划 tag",
+   "proof": "[{\"gid\": \"64211b74-c887-4ae3-af72-e97edc4ae0a1\", \"entry\": \"adp_403_troubleshooting.ipynb\", \"files\": 5, \"tag\": true, \"http\": 200}, {\"gid\": \"55e07fad-5f84-4a51-a53d-5d29105cec63\", \"entry\": \"reasoning_token_budget.ipynb\", \"files\": 5, \"tag\": true, \"http\": 200}, {\"gid\": \"0d6800fd-6eeb-47d4-bc23-09b40b5ae7da\", \"entry\": \"amd_model_api_benchmark.ipynb\", \"files\": 21, \"tag\": true, \"http\": 200}]",
+   "status": "PASS"
+  },
+  {
+   "id": "R2",
+   "requirement": "审核维度1 自动化运行测试：全部 Cell 执行通过，无报错",
+   "evidence": "All 15 code cells executed on the live AMD ROCm instance; every cell has execution_count and outputs; 0 error outputs; online bytes match local SHA256",
+   "proof": "[{\"name\": \"adp_403_troubleshooting\", \"http\": 200, \"bytes\": 13978, \"local_bytes\": 13978, \"match\": true, \"code\": 5, \"executed\": 5, \"with_outputs\": 5}, {\"name\": \"amd_model_api_benchmark\", \"http\": 200, \"bytes\": 48343, \"local_bytes\": 48343, \"match\": true, \"code\": 6, \"executed\": 6, \"with_outputs\": 6}, {\"name\": \"reasoning_token_budget\", \"http\": 200, \"bytes\": 11913, \"local_bytes\": 11913, \"match\": true, \"code\": 4, \"executed\": 4, \"with_outputs\": 4}]",
+   "status": "PASS"
+  },
+  {
+   "id": "R3",
+   "requirement": "审核维度4 技术相关性：与 AMD GPU / ROCm 相关",
+   "evidence": "Each notebook references the AMD Instinct GPU / AMD_Dev Model API stack and runs on the ROCm image",
+   "proof": "{\"adp_403_troubleshooting\": [\"AMD\", \"ROCm\", \"Instinct\", \"studio-amd-dev\"], \"amd_model_api_benchmark\": [\"AMD\", \"ROCm\", \"Instinct\", \"amd_lab\"], \"reasoning_token_budget\": [\"AMD\", \"ROCm\", \"Instinct\"]}",
+   "status": "PASS"
+  },
+  {
+   "id": "R4",
+   "requirement": "审核维度3 环境配置说明：requirements.txt 或安装指令完整",
+   "evidence": "Each notebook ends with an executed 环境配置说明 cell carrying pip install commands plus the ROCm/Python/torch runtime; gallery 2 also ships requirements.txt and 11 src modules online",
+   "proof": "{\"adp_403_troubleshooting\": true, \"amd_model_api_benchmark\": true, \"reasoning_token_budget\": true}",
+   "status": "PASS"
+  },
+  {
+   "id": "R5",
+   "requirement": "审核维度2 代码注释完整性：关键步骤有注释",
+   "evidence": "Every code cell in all three notebooks carries a Chinese step-header comment block plus inline comments",
+   "proof": "all 15 code cells checked",
+   "status": "PASS"
+  },
+  {
+   "id": "R6",
+   "requirement": "线上 notebook 与附带文件完整且为已执行版本",
+   "evidence": "31 files online (5/21/5), zero missing; 3 entry notebooks read back from OSS byte-identical to the executed local copies",
+   "proof": "entry notebook bytes online == local: 13978/48343/11913",
+   "status": "PASS"
+  },
+  {
+   "id": "R7",
+   "requirement": "奖励到账（审核通过后邮件通知，125 积分/篇，最高 375）",
+   "evidence": "No review-status API exists on ModelScope; review is a platform-internal queue with a ~5 business-day cycle. Not triggerable or observable by the agent.",
+   "proof": "probed /api/v1/gallery/review/status and /api/v1/gallery/audit/list -> 404",
+   "status": "NOT_AGENT_CONTROLLABLE"
+  },
+  {
+   "id": "R8",
+   "requirement": "ADP 注册/绑定（解锁按量调用与 100 小时 Notebook 时长）",
+   "evidence": "Notebook quota already granted and in use (AMD GPU instance Running on the ROCm image). API-side ADP binding needs the user's own AMD account password and SMS code.",
+   "proof": "instance dsw-ockt4f0pvbx56cpyhi Running; trial_used=10/10 earlier",
+   "status": "NOT_AGENT_CONTROLLABLE"
+  }
+ ],
+ "summary": {
+  "pass": 6,
+  "fail": 0,
+  "not_agent_controllable": 2
+ },
+ "conclusion": "Every agent-controllable requirement is satisfied and byte-verified online: 3 published notebooks, 15/15 cells executed with outputs and zero errors, all 31 files online and byte-matched, full Chinese comments and explicit environment instructions. The two remaining items (ADP binding and reward payout) require the user's own credentials and are platform-side processes with no agent-accessible trigger or status API."
+}

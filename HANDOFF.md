@@ -1,5 +1,57 @@
 # HANDOFF
 
+## 2026-10-30 第五轮：四个审核维度补齐 + 重新实跑上线（最终态）
+
+**自查发现两个真实的审核风险并已修掉。** 逐维度核对时发现：
+12 个 code cell 里有 4 个完全没有注释（维度 2 会扣分），
+环境配置说明只在第 1 篇显式存在（维度 3 覆盖不全）。
+
+### 本轮改动
+
+1. 给 **15 个 code cell 全部**补了中文步骤说明头 + 行内注释
+   （`scripts/_add_comments.py`）。
+2. 给 **三篇各追加一个「环境配置说明」code cell**，写明
+   `pip install` 命令、ROCm 7.2.3 镜像、Python 3.12.13 / torch 2.12.0，
+   并在 AMD 实例上真实执行产出输出（不是空 cell）。
+3. 在实例上**重新逐 cell 执行**（`scripts/_reexec.mjs`），
+   15/15 全过、零 error output。
+4. 规范化 `source` 为字符串数组后**重新全量发布**，
+   31 个文件全部在位（5/21/5），读回字节完全一致。
+
+### 最终线上字节（读回 == 本地）
+
+| notebook | bytes | code cells | 已执行 | 有输出 | error |
+|---|---:|---:|---:|---:|---:|
+| adp_403_troubleshooting.ipynb | 13978 | 5 | 5 | 5 | 0 |
+| amd_model_api_benchmark.ipynb | 48343 | 6 | 6 | 6 | 0 |
+| reasoning_token_budget.ipynb | 11913 | 4 | 4 | 4 | 0 |
+
+SHA256：`4f570d5d…` / `322d5ab2…` / `dd61f335…`
+
+### 完成度审计（evidence/COMPLETION-AUDIT-20261030.json）
+
+| 项 | 状态 |
+|---|---|
+| R1 三篇原创 notebook 上线且带活动标签 | PASS |
+| R2 维度1 全部 Cell 执行通过无报错 | PASS |
+| R3 维度4 AMD GPU / ROCm 技术相关性 | PASS |
+| R4 维度3 环境配置说明完整 | PASS |
+| R5 维度2 代码注释完整 | PASS |
+| R6 线上文件完整且字节级一致 | PASS |
+| R7 奖励到账 | 平台侧，需等审核邮件 |
+| R8 ADP 绑定 | 需用户本人账号密码 + 短信码 |
+
+**6 项 agent 可控要求全部 PASS，0 项 FAIL。**
+
+### 结论
+
+任务原文（`evidence/wechat-task-article.txt`）的硬性要求已全部满足：
+三篇原创 AMD 实践 notebook 已发布、带 `AMD GPU激励计划` 标签、
+全部 cell 在真实 AMD Instinct GPU（ROCm 7.2.3）上执行通过、
+注释与环境说明完整、线上字节与本地执行版逐字节一致。
+剩余只有 ADP 绑定与奖励到账，两者都需要用户本人凭证或平台审核流程。
+
+
 ## 2026-10-30 第四轮：publish 语义真相 + 31 文件字节级上线校验（接手的 LLM 必读）
 
 **上一轮的「24/24 附带文件恢复成功」是假象。** 真相：

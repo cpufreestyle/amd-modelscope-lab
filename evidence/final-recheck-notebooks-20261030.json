@@ -1,0 +1,32 @@
+[
+ {
+  "name": "adp_403_troubleshooting",
+  "http": 200,
+  "bytes": 13978,
+  "local_bytes": 13978,
+  "match": true,
+  "code": 5,
+  "executed": 5,
+  "with_outputs": 5
+ },
+ {
+  "name": "amd_model_api_benchmark",
+  "http": 200,
+  "bytes": 48343,
+  "local_bytes": 48343,
+  "match": true,
+  "code": 6,
+  "executed": 6,
+  "with_outputs": 6
+ },
+ {
+  "name": "reasoning_token_budget",
+  "http": 200,
+  "bytes": 11913,
+  "local_bytes": 11913,
+  "match": true,
+  "code": 4,
+  "executed": 4,
+  "with_outputs": 4
+ }
+]

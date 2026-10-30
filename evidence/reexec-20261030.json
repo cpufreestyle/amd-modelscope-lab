@@ -1,0 +1,29 @@
+[
+ {
+  "notebook": "adp_403_troubleshooting",
+  "code_cells": 5,
+  "executed": 5,
+  "with_outputs": 5,
+  "bytes": 13823,
+  "sha256": "d43f3673c88f7a6db38fc44eae15631fe076518f430fb067bb0bf48e056bd45d",
+  "remote_put": 200
+ },
+ {
+  "notebook": "amd_model_api_benchmark",
+  "code_cells": 6,
+  "executed": 6,
+  "with_outputs": 6,
+  "bytes": 47518,
+  "sha256": "1170341fab5900d058c97f1a051e0b8aa1800156e01d6b0fae540c7c17829390",
+  "remote_put": 200
+ },
+ {
+  "notebook": "reasoning_token_budget",
+  "code_cells": 4,
+  "executed": 4,
+  "with_outputs": 4,
+  "bytes": 11743,
+  "sha256": "192b1421d5a1b771cbf84ce1649274e33cb42b8d72b828f23d2e34639028dc5c",
+  "remote_put": 200
+ }
+]
