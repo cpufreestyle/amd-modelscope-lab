@@ -1071,7 +1071,8 @@ const __ROOT = __p.resolve(__p.dirname(__furl(import.meta.url)), "..", "..");
 ### 剩余待办
 
 1. ~~Hugging Face 发布~~ —— 已完成并核验，见下方「2026-12-07 续2：HF 已核验」段。
-2. 导盲方向的规则层（结构化字段 + 场景判定）与 50 张图压测，均未开始。
+2. 规则层**已写完并在 12 张上验证 12/12**；50 张压测**脚手架已就绪**，缺的是 50 张图 +
+   人工 scene 真值 +（跑 --live 时的）MS_TOKEN。见「2026-12-07 续4：规则层」。
 3. `spark-ops-lora` 那条线仍停在 2026-12-03 的「等人工过滑块」；
    HANDOFF 已记录 48 GiB 显存跑不动 Inkling-2-Mini bf16 LoRA，不要再试。
 
@@ -1121,3 +1122,45 @@ const __ROOT = __p.resolve(__p.dirname(__furl(import.meta.url)), "..", "..");
 frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-SA。HF 支持多值
 `license: [cc-by-4.0, cc-by-sa-4.0]` 更严谨；README 正文已在「授权说明」明示逐张许可。
 与魔搭保持单一 CC BY 4.0 是此前既定口径，如需改多值可一并改两边。
+
+
+## 2026-12-07 续4：规则层已写完并验证（导盲方向）
+
+落实第 3 轮结论「scene 不交给模型判，改用规则」。全部放在 `scripts/guide-vlm-20261207/`：
+
+- `rule_layer.mjs` —— 纯函数规则层：`classifyScene / hazardLevel / guidance / evaluateParsed`，无外部依赖。
+- `eval_rule.mjs` —— 在现有 `results_v3.json` 上对照人工真值验证。
+- `stress_50.mjs` —— 任意条数压测脚手架：`--score <results> <labels>`（离线，现可跑）
+  与 `--live`（实时推理，token 走环境变量 `MS_TOKEN`，**无浏览器**通道，Node 原生 fetch）。
+- `labels.example.json` —— 人工 scene 真值模板（含现 12 张的 GT + 扩样本说明）。
+
+### 关键设计：naive 规则会翻车，必须三段式
+
+第 3 轮报告那句「objects 含台阶/盲道/斑马线/自行车→判街景」**不够用**：
+- `tactile_paving_1` 是盲道砖**样品特写**（真值 not_street），naive 会误判 street；
+- `crosswalk_1` 模型 objects 里**没写斑马线**（只有车/钟楼），naive 会漏判 not_street。
+
+采用按优先级的三段式：
+1. **特写守卫**：器材/样品词≥2 且无任何场景上下文（人/车/路/建筑/树）→ `not_street`；
+2. **通行结构**：台阶/楼梯/扶梯/斑马线/人行道/护栏…之一 → `street`（覆盖模型误拒）；
+3. **回退**模型 `scene`。危险分级：hazard 文本→ L2 停止绕行 / L1 谨慎 / L0 安全；not_street 一律 L0。
+
+### 12 张实测（离线，可复现）
+
+- 模型 scene：**10/12 (83%)**；规则 scene：**12/12 (100%)**。
+- 规则修正模型误判 2 处：`escalator_1`、`stairs_1`（均户外台阶被模型判 not_street）；规则仍错 0。
+- 推理延迟 p50 4.4s / p90 7.6s / max 13.6s —— 印证「只能停下来问一句，做不了连续实时」。
+- 口径提醒：样本仅 12、真值单人判定，12/12 是**这批上**的表现，非泛化保证。
+
+### 训练/硬件口径（回答「训练这个要多少硬件」）
+
+当前架构 **VLM 冻结 + 规则层，不训练、零显存**。若真要训练：小分类器 CPU 即可；
+3B–7B 小 VLM 的 QLoRA 单卡 16–24GB；动 35B-A3B 需 48–80GB+（且 spark-ops-lora 已证 48GB 不够）。
+**瓶颈是数据不是硬件**：12 张只能 smoke test，泛化微调至少 500–2000 条人工核对样本。
+建议先用 `stress_50.mjs` 扩到 50+ 张量出错误分布，再决定是否微调、微调哪段。
+
+### 待办
+
+1. 补 38 张图（Wikimedia，覆盖夜间/雨天/逆光/更多街景类型）+ 人工 scene 真值填进 labels，
+   跑 `--live`（需 `MS_TOKEN`，走代理 `127.0.0.1:7897`）出 50 张压测。本会话无浏览器/无 token，未跑。
+2. 若要量化「物体幻觉率」，给 labels 增加每图 expected 物体白名单，`stress_50.mjs` 需补一段比对。

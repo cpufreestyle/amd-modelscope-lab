@@ -1,0 +1,16 @@
+{
+  "_note": "人工场景真值：id -> 'street' | 'not_street'。扩到 50 张时，按同样格式为每张 *.jpg（去掉扩展名即 id）补 scene 真值；若要量物体幻觉，另加 expected 字段（本脚手架暂只评 scene 准确率与延迟）。",
+  "_how_to_extend": "1) 取图：从 Wikimedia Commons 检索盲道/台阶/斑马线/人行道障碍/施工围挡/扶梯等，存成 <id>.jpg 放进 outputs/guide-vlm-20261207；2) 人工标 scene 真值填本文件；3) MS_TOKEN 走环境变量跑 --live，或先用别处产出的 results.json 直接 --score。",
+  "barrier_1": "street",
+  "barrier_2": "street",
+  "crosswalk_1": "street",
+  "crosswalk_2": "street",
+  "escalator_1": "street",
+  "escalator_2": "not_street",
+  "sidewalk_obstacle_1": "street",
+  "sidewalk_obstacle_2": "street",
+  "stairs_1": "street",
+  "stairs_2": "street",
+  "tactile_paving_1": "not_street",
+  "tactile_paving_2": "street"
+}
