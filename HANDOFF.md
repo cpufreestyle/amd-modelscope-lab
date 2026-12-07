@@ -1060,10 +1060,11 @@ const __ROOT = __p.resolve(__p.dirname(__furl(import.meta.url)), "..", "..");
 - 运行时实测 `__ROOT == D:\ai share\repo\amd-modelscope-lab`；`.wheels`/`.models`/
   `outputs/guide-vlm-20261207` 在仓库根下均已存在（迁移时已拷），路径重指即生效。
 - 校验：43 个 `.mjs` 全部 `node --check` 通过；旧前缀残留 0。
-- 注意：这批脚本**尚未被 git 跟踪**（`?? scripts/guide-vlm-20261207/`，tracked=0），
-  所以本次改动无法用 `git diff` 审阅、也不能靠 VCS 回滚；如需回退，删掉每文件顶部 3 行、
-  把 `` `${__ROOT}` `` 还原为 `C:/Users/qm081/Documents/ChatGPT/New project` 即可。建议尽快
-  把 scripts/ 纳入版本管理。
+- 版本管理：这批脚本此前**从未被 git 跟踪**，已于提交 `95224ca` 纳入 `scripts/guide-vlm-20261207/`
+  （47 个文件 + 本段 HANDOFF 一起提交，仅本地、无远端）。回退：`git revert 95224ca` 或
+  `git reset --soft HEAD~1`；纯代码层面也可删每文件顶部 3 行、把 `` `${__ROOT}` `` 还原为旧绝对前缀。
+- 安全核查：脚本内无硬编码 token/密码/邮箱（`Bearer " + tok` 的 `tok` 来自 `page.evaluate()` 运行时取）；
+  `scripts/` 顶层另有 `_{SECRET_*}.mjs` 等主机脱敏文件，**未纳入**本次提交，勿盲目 `git add scripts/`。
 
 ### 迁移遗留（历史描述）：脚本硬编码旧路径
 
