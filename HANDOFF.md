@@ -1161,6 +1161,22 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
 
 ### 待办
 
-1. 补 38 张图（Wikimedia，覆盖夜间/雨天/逆光/更多街景类型）+ 人工 scene 真值填进 labels，
-   跑 `--live`（需 `MS_TOKEN`，走代理 `127.0.0.1:7897`）出 50 张压测。本会话无浏览器/无 token，未跑。
+1. **候选图已检索（2026-12-07 续5）**：`fetch_candidates.ps1` 从 Wikimedia Commons 取到 52 张候选
+   （street 39 / not_street 13，含夜间/雨天/路缘坡道/停车计时器/消防栓/路牌特写），写入
+   `outputs/guide-vlm-20261207/candidates.json`；`labels.skeleton.json` 含 12 张已填真值 + 52 个待填空值。
+   下一步（人工，非本会话能做）：逐张核对把 `labels.skeleton.json` 的 scene 填成 street/not_street
+   → 下载候选为 <id>.jpg → `MS_TOKEN` 走环境变量跑 `stress_50.mjs --live`（经代理 127.0.0.1:7897）出压测。
+   注意：候选里 `suggested_scene` 只是按类别的先验（如「A girl with parking meter」实为街景），
+   真值必须人工看图判定，别直接抄。
 2. 若要量化「物体幻觉率」，给 labels 增加每图 expected 物体白名单，`stress_50.mjs` 需补一段比对。
+
+
+## 2026-12-07 续5：Wikimedia 候选图与待标注骨架
+
+- 脚本 `scripts/guide-vlm-20261207/fetch_candidates.ps1`（走 Invoke-WebRequest 经系统代理，零 GPU）。
+  Commons API：`generator=search` + `iiprop=url|thumburl|extmetadata`，按 `(?i)\.(jpg|jpeg)$` 过标题取 jpg
+  （`ii.url` 带 `?utm_…` 后缀不能用来判扩展名），记 license/author 供 IMAGE-CREDITS 复用。
+- 产出：`candidates.json`（52 条，字段 id/slug/commons_title/file_url/thumb_url/license/author/suggested_scene/scene(空)/downloaded）
+  + `labels.skeleton.json`（65 键：12 真值 + 52 空）。
+- 12 个检索类别，兼顾 street 与 not_street 对照，覆盖夜间、雨天、路缘坡道与 3 类物件特写。
+- 检索词坑：Commons 多词近似 AND，词堆太多会 0 命中；每类用 1–2 个强词才出量。
