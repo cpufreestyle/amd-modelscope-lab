@@ -821,3 +821,302 @@ python -m amd_lab render --latest
 - Playwright MCP 已断开，改用 `scripts/*.mjs` + `chromium.connectOverCDP("http://127.0.0.1:9225")`。
 - `evidence/cap-full-init.json` 是完整 InitCaptcha 响应体（403 字节，无原图 URL）。
 - `evidence/cap-sdk-pe.js` 是阿里云 captcha SDK 源码（444KB，已混淆）。
+
+---
+
+## 2026-11-16 ADP 绑定与 `full` 实跑（最新）
+
+### 结论
+
+- 403 `adp_enrollment_required` 的根因是 **AMD Developer Program 未授权**，不是
+  ModelScope 侧账号问题。`/api/v1/users/binding/check` 返回的
+  `IsBindingYun=true` 只是「ModelScope ↔ 阿里云」绑定，与 ADP 无关。
+- 完成 ADP 授权后 403 立即消失，`run-full-20261116-144533` 中不再出现该错误码。
+- 当前唯一阻塞是 **GLM 创空间后端无响应**：`/v1/models` 200，但
+  `/v1/chat/completions` 连接后 0 字节、客户端 45s 超时；DeepSeek 同账号同令牌
+  7/7 正常，说明令牌与额度都没问题。
+
+### ADP 绑定操作路径（可复现）
+
+1. 触发一次 glm 调用拿到 403，取 `error.message` 里的
+   `https://amd-dev-llm-gateway.ms.show/v1/integrations/adp/connect?ticket=...`
+   （10 分钟有效，用一次即失效）。
+2. 在 IAB 打开
+   `https://www.modelscope.cn/studios/AMD_Dev/LLM-Gateway?mode=full&app_path=<urlencode(connect 路径)>`。
+3. 点「前往认证」→ `developer.amd.com.cn` 登录（账号 `MichaelQiu`，微信扫码最快）
+   → 授权页 `scope=amdid`、范围仅「用户唯一标识」→ 「确认授权」。
+4. 回调 iframe 显示 **「ADP 关联成功」** 即生效。
+
+注意：IAB 未加 `markHandoff()` 的标签页会在回合结束时关闭，认证链路要在同一回合内走完；
+否则 ticket 已被消费，只能重新触发 403 取新票据。
+
+### 令牌
+
+- 沿用同一枚 ModelScope SDK Token：`sha256:a440bafa0ab7`，`len=39`，`ms-` 前缀。
+- 明文只存在于剪贴板与 CLI 进程环境变量，未落盘、未写日志。
+
+### 实跑证据 `outputs/run-full-20261116-144533`
+
+- `manifest.json`：`mode=live`、`profile=full`、`planned_calls=14`、`completed_at=2026-11-16T14:49:16+08:00`。
+- `calls.jsonl`：14 条，7 ok / 7 error。
+- DeepSeek-V4-Flash-Vision-Exp：**7/7 成功**，评分 6/7，TTFT p50 `1625.4 ms`，
+  latency p50 `3111.2 ms`，`53.86 tok/s`，output 471 tokens；
+  唯一评分失败是 `table_vision` → `wrong fields: gpu_c, hbm_a`。
+- GLM-5.3-Flash：**0/7**，`client_timeout` ×4 + `connection_error` ×3；同一时段
+  直连 `/v1/models` 返回 200（`owned_by=vllm`，`max_model_len=262144`），
+  `/v1/chat/completions` 持续 25–120s 无响应（含一次 Tengine 504）。
+
+### SHA256
+
+| 文件 | SHA256 |
+| --- | --- |
+| `manifest.json` | `EF2B47E9523260F5A4768765F745E2DABBFEF052311A8F9C07CB0F7B90E7A25D` |
+| `calls.jsonl` | `27B82CAB6EC8B07E1BF35BDA0E8214FF7415241878960A539F9042F6EBC45270` |
+| `report.md` | `C51FFB32A918500577CDF8F0F5AA7458523E35DA39BAC70B21D3145B598A64EB` |
+| `benchmark.png` | `6CEB21F07214AE1C57A94BFA2D74B15590BB66EA94F59B7474C2740C754B1100` |
+
+### 复跑命令
+
+```powershell
+$env:MODELSCOPE_SDK_TOKEN = (Get-Clipboard -Raw).Trim()   # 先从令牌页点「复制」
+$env:PYTHONPATH = "C:\Users\qm081\Documents\ChatGPT\New project\src"
+.\.venv\Scripts\python.exe -m amd_lab run --profile full --yes --timeout 180 --out "outputs\run-full-<stamp>"
+.\.venv\Scripts\python.exe -m amd_lab render --run "outputs\run-full-<stamp>"
+```
+
+### 待办
+
+- GLM 恢复后补齐缺口（不会重复计费已成功格子）：
+  `python -m amd_lab run --models glm --profile full --yes --resume --out "outputs\run-full-20261116-144533"`。
+- 判据：`calls.jsonl` 中 glm 的 7 条从 `client_timeout/connection_error` 变为 `ok`，
+  且 `summary.csv` 里 GLM 行 `ok=7`。
+
+### 环境坑
+
+- 沙盒内无外网（TLS 直接失败），联网命令必须 `require_escalated`；提权进程与交互桌面
+  共用同一剪贴板，但剪贴板会被其它复制操作清空，取令牌要「复制后立刻跑」。
+- `studio-amd-dev-model-api.api-inference.modelscope.net` 的 DNS 会间歇失败
+  （`curl (6)` / `curl (28)`），重试 2–3 次即恢复，与账号和额度无关。
+
+---
+
+## 2026-12-01 `full` 实跑完成（最终）
+
+### 判定：全绿
+
+- ADP 绑定已生效，403 `adp_enrollment_required` 彻底消失。
+  令牌与旧轮一致：`sha256:a440bafa0ab7`，`len=39`，`ms-` 前缀。
+- `outputs/run-full-20261201-002224`：`mode=live`、`profile=full`、`planned_calls=14`。
+- DeepSeek-V4-Flash-Vision-Exp：7/7 ok，评分 6/7，唯一失败 `table_vision` → `wrong fields: gpu_c, hbm_a`。
+- GLM-5.3-Flash：7/7 ok，评分 6/7，唯一失败 `table_vision` → `wrong fields: gpu_c, hbm_a`；TTFT p50 `1757.7 ms`。
+
+### SHA256（最终产物）
+
+| 文件 | SHA256 |
+| --- | --- |
+| `manifest.json` | `768103101A53A4869B20C207EB093703781B8E7F18705662878E7436198D5B1D` |
+| `calls.jsonl` | `AAF34BABED6BA8E195386719C316A15CA9391998D9BEFC3E625075502874B7C6` |
+| `report.md` | `B9BE36BD44B9D1EDDDFF2F64FDE400EAB866B87500928660B57DB8F7ADD16F53` |
+| `benchmark.png` | `E7878B2777CB465660BAACC5D127716E231B0E14B7D814E5978FEAA28C685B7E` |
+
+### 报告位置
+
+- `outputs\run-full-20261201-002224\report.md` / `benchmark.png`
+- `article\amd-model-api-practice.md`（同步复制了图表）
+
+### 残留坑（供后续复跑参考）
+
+- `calls.jsonl` 一旦被手动过滤/格式化极易损坏（JSON vs JSONL、单行合并），按需删除旧目录重跑更安全。
+- Ego 浏览器与 ChatGPT 内置浏览器不共享登录态；取令牌需在 Ego 窗口自行登录 ModelScope，令牌只读长度与 SHA256，明文不落盘。
+
+---
+
+## 2026-12-07 仓库迁移 + 导盲模型可行性验证
+
+### 仓库位置变更
+
+- 仓库已从 `C:\Users\qm081\Documents\ChatGPT\New project` 迁移到
+  `D:\ai share\repo\amd-modelscope-lab`。
+- 项目名 `amd-modelscope-lab`，分支 `master`，无 git 远端。
+- 仓库内相对路径不变；`.venv` 记录的是旧绝对路径，迁移后建议重建：
+  `python -m venv .venv` 后按 `requirements.txt` 重装。
+
+### AMD Radeon Cloud 已结算
+
+实例 `rgapi-one-click-50754-455b4994`：
+
+| 时段 | 时长 | 耗费 | 结束原因 |
+|---|---|---|---|
+| 2026/12/03 02:19 → 04:21 | 2h1m | 3 积分 | 手动销毁 |
+| 2026/12/04 13:56 → 12/05 07:04 | 17h8m | 17 积分 | 积分不足销毁 |
+
+- 20 小时券已全部用完，Radeon Cloud 余额 0，当前无运行实例。
+- 开发者积分剩 230（Level 3），可按 1:1 再兑算力，每天上限 20 小时。
+- 48 GiB 显存跑不动 Inkling-2-Mini bf16 LoRA 的结论维持，不要再试。
+
+### 导盲引导语验证（第 0 档，未训练）
+
+同一批 12 张 Wikimedia Commons 图片，模型 `Qwen/Qwen3.5-35B-A3B`，只改提示策略：
+
+| 轮次 | 做法 | 结果 |
+|---|---|---|
+| 第 1 轮 | 自由描述 | 正确 8/12，会编造不存在的自动扶梯 |
+| 第 2 轮 | 强约束提示词 | 正确 10/12，幻觉消失但改为误拒真实街景 |
+| 第 3 轮 | 结构化 JSON | 场景 10/12，编造 1/12，hazard/action 自洽 12/12 |
+
+结论：结构化输出能压低编造；但 `scene` 字段不可信，应由规则（出现台阶/盲道/斑马线即判街景）替代。
+延迟 1.9–8.8 秒，只适合按需问答。
+
+产物：`outputs/guide-vlm-20261207/`（报告、原始输出、12 张图、图片署名）
+脚本：`scripts/guide-vlm-20261207/`
+
+### 发布状态
+
+- 魔搭数据集已创建（公开）：`https://modelscope.cn/datasets/Michaelqiu/blind-guide-vlm-eval`
+- **文件上传未完成**：仓库里仍只有 `.gitattributes` 和 `README.md`，20 个评估文件尚未提交。
+- Hugging Face：未发布。本机无 `HF_TOKEN`，浏览器也未登录。
+
+### 下一步
+
+1. 完成魔搭数据集 20 个文件的上传并核对。
+2. HF 登录建 repo，上传同一份内容（图片为 CC 授权，需保留 `IMAGE-CREDITS.md`）。
+3. 若继续导盲方向：先写规则层（结构化字段 + 场景判定），再扩到 50 张图压测。
+
+
+## 2026-12-07 续：魔搭数据集 20 个文件已上传并字节核验
+
+### 结论：已上线，全绿
+
+数据集 `https://modelscope.cn/datasets/Michaelqiu/blind-guide-vlm-eval`
+提交 `aff3d98`(Initialize) -> `05b87d7`，20 个文件全部在位。
+
+- 通道：**git push**（不是浏览器 API）。`git lfs 3.8.0` 已装，`.venv` 里**没有 modelscope 包**。
+- 远端：`https://oauth2:<TOKEN>@modelscope.cn/datasets/Michaelqiu/blind-guide-vlm-eval.git`
+  令牌只走命令行参数，**未写入 `.git/config`、未落盘、未打印**。
+- 20 个文件 = 12 jpg + README.md + IMAGE-CREDITS.md + report{,_v2,_v3}.md + results{,_v2,_v3}.json；
+  排除 15 张过程 `ms-*.png` / `token-new-dialog.png`。共 2.79 MB。
+- 服务端 pre-receive 扫描 `result=ACCEPTED`。
+
+### 核验方式（重要：别看工作区文件，要看 blob）
+
+匿名重新 clone 后逐文件比对，结论 **20/20 一致**：
+
+| 通道 | 文件 | 判据 | 结果 |
+|---|---|---|---|
+| LFS | 12 jpg + 3 json（15 个） | 工作区 smudge 后 sha256 == 源 sha256 | MATCH |
+| 普通 git | 5 个 md | `git rev-parse HEAD:<f>` == `git hash-object --no-filters <源>` | MATCH |
+| — | `.gitattributes` | 线上 blob 仍为 3818 B，未被改动 | MATCH |
+
+### 本轮踩的两个真坑
+
+1. **`core.autocrlf=true` 会让 clone 出来的工作区哈希假性不一致。**
+   本机全局 `autocrlf=true`，而 `.gitattributes` 只给 LFS 后缀声明了 `-text`，
+   `*.md` 无属性约束 -> checkout 时纯 LF 的 `README.md` 被转成 CRLF（3125 -> 3202，
+   差值 77 = LF 个数），`IMAGE-CREDITS.md`/`report*.md` 因源本身是 CRLF 而不受影响。
+   **校验必须比 blob / `--no-filters` 的 hash-object，不能比工作区文件。**
+   同理 `git rm --cached` + 重新 add 会让平台的 `.gitattributes` 变成伪 `M`（3818 -> 3907），
+   推上去等于一次无意义的行尾改写，用 `git restore --source=HEAD --staged --worktree -- .gitattributes` 撤掉。
+2. **`git push --dry-run` 仍会真的上传 LFS 对象**（pre-push 阶段不受 dry-run 抑制）。
+   本想用 dry-run 验证写权限，结果 15/15 对象已传上去，只有 ref 没动。
+
+### License 根因已查明（推翻旧脚本的写法）
+
+平台许可枚举来自 `GET /api/v1/licenses`（19 项），正确值是 **`CC-BY-4.0`**，
+含 `CC-BY-SA-4.0`、`CC0-1.0` 等。`scripts/guide-vlm-20261207/publish_ms.mjs` 传的是小写
+`cc-by-4.0`，平台不识别 -> **静默回落成默认 `Apache License 2.0`**，这就是此前
+「页面标 Apache、README 写 cc-by-4.0」不一致的根因。
+
+**新发现的机制：数据集元信息的 License 由仓库 `README.md` 的 frontmatter 驱动，push 后自动同步。**
+本轮改完 README（`license: CC-BY-4.0`）推送后，`GmtModified` 在 push 完成 3 秒内变为
+`CC-BY-4.0`，匿名与登录两种视图一致，页面 HTML 已无 Apache 字样 ——
+**全程没有调用任何更新接口**。`/api/v1/datasets/<ns>/<name>/settings` 和 `/meta` 都是 404。
+
+### 授权表述已修正
+
+`README.md` 的「图片授权」章节改为「授权说明」：`CC-BY-4.0` 只覆盖原创内容
+（README / report* / results*），图片明示按 Wikimedia 原许可，单独点出
+6 张 CC BY-SA（tactile_paving_1、stairs_1、crosswalk_1、sidewalk_obstacle_1、escalator_1/2）
+的相同方式共享义务。逐张署名仍以 `IMAGE-CREDITS.md` 为准。
+
+### 令牌已更换
+
+本轮用户新签发的令牌指纹 `sha256:a66c185372c0`，`len=39`，`ms-` 前缀。
+**与旧交接里的 `sha256:a440bafa0ab7` 不是同一枚**。明文只在命令行参数中出现过，未落盘。
+
+### 迁移遗留：脚本硬编码旧路径 —— 已修复（2026-12-07 续3）
+
+`scripts/guide-vlm-20261207/` 下曾有 **32 个脚本 / 39 处**写死
+`C:/Users/qm081/Documents/ChatGPT/New project/...`。旧目录**仍然存在**，
+所以这些脚本此前一直在读旧内容 —— 一旦只改新目录就会分叉。
+
+**已改法**（每个命中文件顶部前置 3 行，再字符串替换）：
+```js
+import { fileURLToPath as __furl } from "node:url";
+import __p from "node:path";
+const __ROOT = __p.resolve(__p.dirname(__furl(import.meta.url)), "..", "..");
+```
+所有 `"C:/Users/.../New project<rest>"` 字面量 → `` `${__ROOT}<rest>` ``。
+- 别名用 `__p`/`__furl`，不与已有 8 个 `import path` 的脚本冲突。
+- 运行时实测 `__ROOT == D:\ai share\repo\amd-modelscope-lab`；`.wheels`/`.models`/
+  `outputs/guide-vlm-20261207` 在仓库根下均已存在（迁移时已拷），路径重指即生效。
+- 校验：43 个 `.mjs` 全部 `node --check` 通过；旧前缀残留 0。
+- 注意：这批脚本**尚未被 git 跟踪**（`?? scripts/guide-vlm-20261207/`，tracked=0），
+  所以本次改动无法用 `git diff` 审阅、也不能靠 VCS 回滚；如需回退，删掉每文件顶部 3 行、
+  把 `` `${__ROOT}` `` 还原为 `C:/Users/qm081/Documents/ChatGPT/New project` 即可。建议尽快
+  把 scripts/ 纳入版本管理。
+
+### 迁移遗留（历史描述）：脚本硬编码旧路径
+
+### 剩余待办
+
+1. ~~Hugging Face 发布~~ —— 已完成并核验，见下方「2026-12-07 续2：HF 已核验」段。
+2. 导盲方向的规则层（结构化字段 + 场景判定）与 50 张图压测，均未开始。
+3. `spark-ops-lora` 那条线仍停在 2026-12-03 的「等人工过滑块」；
+   HANDOFF 已记录 48 GiB 显存跑不动 Inkling-2-Mini bf16 LoRA，不要再试。
+
+
+## 2026-12-07 续2：HF 数据集已核验（内容其实早已上线）
+
+### 结论：已发布、公开、字节一致，本轮未做任何写入
+
+数据集 `https://huggingface.co/datasets/cpufreestyle1213123/blind-guide-vlm-eval`
+（用户名是 `cpufreestyle1213123`，**不是邮箱前缀 `cpufreestyle`**；显示名 `yle`）。
+`private=False`，匿名 API 与详情页均 HTTP 200，`lastModified=2026-12-07 10:32`。
+
+文件树 21 条 = 20 目标 + HF 自动生成的 `.gitattributes`(2504B，只把 `*.jpg`/`*.jpeg` 等设为 LFS，
+`*.json`/`*.md` 不在 LFS —— 与魔搭模板不同，属平台默认)。
+
+### 字节核验（走 HTTP API，不看 git）
+
+| 通道 | 文件 | 判据 | 结果 |
+|---|---|---|---|
+| LFS | 12 jpg | `/raw/` 返回的 LFS 指针 `oid sha256` == 本地文件 sha256 | MATCH 12/12 |
+| 普通 | results{,_v2,_v3}.json | raw 实际字节 sha256 == 本地 | MATCH 3/3 |
+| 普通 | IMAGE-CREDITS.md + report{,_v2,_v3}.md | raw 实际字节 sha256 == 本地 | MATCH 4/4 |
+| 普通 | README.md | 去 frontmatter 正文逐行 == 本地；且是「授权说明」修正版 | MATCH |
+
+### README frontmatter 两边有意不同（都正确，勿「统一」）
+
+- ModelScope：`license: CC-BY-4.0`（平台枚举是大写带横杠，见续1）。
+- HF：`license: cc-by-4.0` + `pretty_name: 导盲引导语生成 · 可行性验证`（HF 枚举是**小写** `cc-by-4.0`，
+  合法值另有 `cc-by-sa-4.0`/`cc0-1.0` 等，来源 `GET /api/datasets-tags-by-type` 的 82 个 license tag）。
+
+### 本轮踩的通道坑：git 连不上 HF，HTTP 能连
+
+`git clone https://huggingface.co/...` 超时 `Failed to connect ... :443`，但同样 HTTPS 的
+`Invoke-WebRequest` 成功。原因：**本机系统代理 `127.0.0.1:7897` 已启用**（注册表
+`HKCU\...\Internet Settings` ProxyEnable=1），.NET(HttpClient/Invoke-WebRequest) 默认走系统代理，
+`git` 默认不走。要用 git/hf CLI 需显式 `git -c http.proxy=http://127.0.0.1:7897` 或设
+`HTTP(S)_PROXY` 环境变量（`huggingface_hub` 走 requests，认环境变量）。本轮核验全程只用 API，无需 push。
+
+### 令牌
+
+本轮用户新签发 HF token 指纹 `sha256:2499e09cff69`，`len=37`，`hf_` 前缀。
+只用于请求头 `Authorization: Bearer`，未落盘、未写 `.git/config`、未打印明文。
+（用户另给了邮箱+密码，**未使用**；仅用 token。）
+
+### License 语义的可选改进（未做，留给用户决定）
+
+frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-SA。HF 支持多值
+`license: [cc-by-4.0, cc-by-sa-4.0]` 更严谨；README 正文已在「授权说明」明示逐张许可。
+与魔搭保持单一 CC BY 4.0 是此前既定口径，如需改多值可一并改两边。
