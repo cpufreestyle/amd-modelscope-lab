@@ -1237,3 +1237,19 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
 - **产物**：`labels.prefill.json`（52 条 id→scene 草稿）+ `candidates.json` 的 `scene_prefill/prefill_confidence/prefill_reason`。
 - **下一步**：人工把不一致/低置信条目看图定稿 → 复制进 `labels.json` → `stress_50.mjs --score` 跑真实准确率。
   注意 not_street 仅 9，压测负样本偏少，若要均衡需再补「完全不可通行画面」（室内机房、白底产品、盲道砖样品等）。
+
+### 首轮 64 张压测（模型输出已全量产出，增量落盘 `results_stress.json`）
+
+用 `run_stress_live.ps1` 跑完 64 张（12 人工 seed + 52 候选，全 200）。评分：
+
+| 口径 | 样本 | 模型 scene | 规则 scene |
+|---|---|---|---|
+| 人工真值 | 12 | 10/12 | **12/12** |
+| omni 预标 | 52 | 44/52 | 46/52 |
+| 合并 | 64 | 54/64 | 58/64 |
+
+- 规则净纠正模型 5 处：escalator_1/stairs_1（人工）+ escalator_4/stairs_4/stairs_6（新）。
+- 规则仍错 6 处见 `stress_report.md`：多因“扶梯/栏杆”等硬词把特写误判 street，以及 stairs_3 回退信了模型误判。
+  改进方向：CLOSEUP 词表加“扶梯近景/单件”，或 model confidence=low 时不轻易覆盖。
+- **88% 是临时数**：52 张真值来自 omni、自身也会错；等你导出 10 分歧+抽校，重算 `--score` 即可（无需重跑推理）。
+- 复核页导出修复：沙箱里 `a.click()` 下载被拦，改成把 JSON 显示在 textarea 里让你复制（提交 `06c52f6`）。
