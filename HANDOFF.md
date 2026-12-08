@@ -1295,3 +1295,26 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
   分支 `feat/data-collection-annotation` 共 2 提交 / 4 文件 / +162/-1。
   转换器 `visionlink_to_dataset.mjs` 读其 JSONL → `labels.auto/review.json` + manifest。
 - 待办：`rulecheck_review.html` 捞「规则≠真值」的 8 张让人复核（尤其 4 张未核过的 omni 项）。
+
+
+## 2026-12-08 续9：会话收尾 · 同步状态
+
+**两个平台数据集**：均 32 文件，含第4轮自有产物。
+- ModelScope commit `7da1db0`（05b87d7→7da1db0）；HuggingFace commit `42467c6`（license 小写 cc-by-4.0 生效）。
+- 52 张 Wikimedia 图仍未并入公开数据集（待授权 + IMAGE-CREDITS）。
+
+**本仓库 amd-modelscope-lab**（master，无远端）：本次会话全部产出已提交，链尾
+`95224ca→…→fde0f5d→b838b53→79ccba3→93cb270→(本次)`。工作树仍有 727 条未跟踪，**是历史遗留 scratch**
+（`scripts/_*`、`evidence/`、根 `ego-*.mjs`、含 `_{SECRET_*}.mjs` 敏感文件），**刻意未纳入**，勿 `git add -A`。
+
+**visionlink-android**（GitHub cpufreestyle，有远端 origin）：
+- 分支 `feat/data-collection-annotation`（2 提交 52a46ae→31dae0c，4 文件 +162/-1）**已推送到 origin**，本地/远端一致（31dae0c）。
+- 创建 PR：https://github.com/cpufreestyle/visionlink-android/pull/new/feat/data-collection-annotation
+- ⚠️ GitHub 提示该仓库默认分支有 **11 个依赖漏洞**（1 critical / 4 high / 5 moderate / 1 low），见
+  https://github.com/cpufreestyle/visionlink-android/security/dependabot —— 与本任务无关但值得处理。
+- 待你：Android Studio 里 build 验证（本机无 SDK 未编译）→ 合 PR。
+
+**导盲线完整交付物**（本仓库）：规则层(12/12)+demo、64 张推理、labels 三套、压测/分类器/复核报告、
+demo.html、分歧页、规则错例页、visionlink 转换器与集成方案、交接 续1–续9。
+
+**唯一真正待办**：靠 visionlink 采集飞轮把人工标注扩到数百张 → 重跑 `demo_classifier.py` 看分类器能否反超规则；其余均已闭环。
