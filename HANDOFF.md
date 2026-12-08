@@ -1291,5 +1291,7 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
 - **已在本地 clone `D:\ai share\repo\visionlink-android` 的分支 `feat/data-collection-annotation`（提交 `52a46ae`，基于 5.9.10）实现数据采集+标注**：
   新增 `SessionTelemetry.kt`（opt-in 默认关、JSONL、sha256、反馈、导出/清空）+ `analyzeImage`/`VoiceCommandManager` 两处 hook。
   **未编译验证**（本机无 Android SDK）、**未推送**（无 GH 权限）。待用户在 Android Studio build 后合并；设置界面需加一个 `setEnabled` 开关。
+  **设置开关也已加**（分支提交 `31dae0c`）：`MainActivity.openSettings()` 菜单新增"数据采集"项 + `toggleTelemetry()`，默认关、仅本地。
+  分支 `feat/data-collection-annotation` 共 2 提交 / 4 文件 / +162/-1。
   转换器 `visionlink_to_dataset.mjs` 读其 JSONL → `labels.auto/review.json` + manifest。
 - 待办：`rulecheck_review.html` 捞「规则≠真值」的 8 张让人复核（尤其 4 张未核过的 omni 项）。
