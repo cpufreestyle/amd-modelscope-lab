@@ -66,7 +66,11 @@ img.t{width:100%;height:180px;object-fit:cover;border-radius:10px;border:1px sol
 </style></head><body><div class="wrap">
 <h1>分歧项复核 · 共 <span id="N"></span> 张</h1>
 <div class="lead">这些图 <b>AI 预填的结论 和 当初检索类别 互相打架</b>，最需要你亲自看图定夺。默认已选 AI 的建议；不同意就点另一边。全部确认后点右上「导出」，会只导出这 <span id="N2"></span> 张的 labels。</div>
-<div class="bar"><span class="count">已定稿 <b id="done">0</b>/<span id="N3"></span></span><button class="btn exp" id="exp">导出 disagreements.labels.json</button></div>
+<div class="bar"><span class="count">已定稿 <b id="done">0</b>/<span id="N3"></span></span><button class="btn exp" id="exp">导出 / 显示 JSON</button></div>
+<div id="outwrap" style="display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">
+  <div style="color:#1f7a52;font-weight:700;margin-bottom:6px">↓ 复制下面整段，直接贴给我就行（已自动全选；下载可能被浏览器沙箱拦截，这里一定能拿到）</div>
+  <textarea id="out" readonly style="width:100%;height:240px;font:13px/1.5 monospace;border:1px solid #cfd8e3;border-radius:8px;padding:10px"></textarea>
+</div>
 <div class="grid" id="g"></div>
 <script>
 const CARDS = __PAYLOAD__;
@@ -91,12 +95,16 @@ function paint(){
    it.querySelectorAll(".seg label").forEach(lb=>lb.className=lb.dataset.v===v?(v==="street"?"selS":"selN"):"");});
   let d=Object.keys(edits).filter(k=>edits[k]!==undefined).length;document.getElementById("done").textContent=d;
 }
-g.querySelectorAll(".seg label").forEach(lb=>lb.onclick=()=>{edits[lb.dataset.id]=lb.dataset.v;localStorage.setItem("vlm_dis_edits",JSON.stringify(edits));paint();});
+function saveEdits(){ try{ localStorage.setItem("vlm_dis_edits",JSON.stringify(edits)); }catch(e){} }
+g.querySelectorAll(".seg label").forEach(lb=>lb.onclick=()=>{edits[lb.dataset.id]=lb.dataset.v;saveEdits();paint();});
+function jsonText(){ const out={"_note":"分歧项人工定稿（默认=AI建议，未改的沿用AI）"}; CARDS.forEach(c=>{out[c.id]=val(c);}); return JSON.stringify(out,null,2); }
 document.getElementById("exp").onclick=()=>{
-  const out={"_note":"分歧项人工定稿（默认=AI建议，未改的沿用AI）"};
-  CARDS.forEach(c=>{out[c.id]=val(c);});
-  const blob=new Blob([JSON.stringify(out,null,2)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="disagreements.labels.json";a.click();
+  const t=jsonText();
+  const box=document.getElementById("out"), wrap=document.getElementById("outwrap");
+  wrap.style.display="block"; box.value=t; box.focus(); box.setSelectionRange(0,t.length);
+  try{ const blob=new Blob([t],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="disagreements.labels.json"; a.click(); }catch(e){}
+  try{ if(navigator.clipboard) navigator.clipboard.writeText(t); }catch(e){}
+  wrap.scrollIntoView({behavior:"smooth"});
 };
 paint();
 </script></body></html>"""

@@ -79,7 +79,11 @@ a.src{color:#3d8fb0;font-size:12px;text-decoration:none}
   <button class="btn f" data-f="street">只看“能走”</button>
   <button class="btn f" data-f="not_street">只看“不是路”</button>
   <button class="btn" id="acc">全部采用AI预填</button>
-  <button class="btn exp" id="exp">导出 labels.json</button>
+  <button class="btn exp" id="exp">导出 / 显示 JSON</button>
+</div>
+<div id="outwrap" style="display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px">
+  <div style="color:#1f7a52;font-weight:700;margin-bottom:6px">↓ 复制下面整段贴给我即可（已自动全选；沙箱里下载可能被拦，这里一定能拿到）</div>
+  <textarea id="out" readonly style="width:100%;height:260px;font:13px/1.5 monospace;border:1px solid #cfd8e3;border-radius:8px;padding:10px"></textarea>
 </div>
 <div class="grid" id="g"></div>
 <div class="foot">本页自动生成（图内嵌，离线可看）。改动存在本地浏览器，刷新不丢；要保存请点「导出」。credit 显示许可/作者，投稿时需保留署名。</div>
@@ -110,7 +114,7 @@ function build(){
     g.appendChild(el);
   });
   g.querySelectorAll(".seg label").forEach(lb=>{
-    lb.onclick=()=>{ edits[lb.dataset.id]=lb.dataset.v; localStorage.setItem("vlm_labels_edits",JSON.stringify(edits)); renderStates(); stats(); };
+    lb.onclick=()=>{ edits[lb.dataset.id]=lb.dataset.v; try{localStorage.setItem("vlm_labels_edits",JSON.stringify(edits));}catch(e){}; renderStates(); stats(); };
   });
   applyFilter(); stats();
 }
@@ -141,12 +145,16 @@ function applyFilter(){
 document.querySelectorAll(".btn.f").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".btn.f").forEach(x=>x.classList.remove("on")); b.classList.add("on"); filter=b.dataset.f; applyFilter();
 });
-document.getElementById("acc").onclick=()=>{ edits={}; localStorage.setItem("vlm_labels_edits","{}"); renderStates(); stats(); applyFilter(); };
+document.getElementById("acc").onclick=()=>{ edits={}; try{localStorage.setItem("vlm_labels_edits","{}");}catch(e){}; renderStates(); stats(); applyFilter(); };
 document.getElementById("exp").onclick=()=>{
   const out={"_note":"人工核对后的 scene 定稿（基于 omni 预填，逐张确认/纠正）","_generated_by":"labels_review.html"};
   CARDS.forEach(c=>{ out[c.id]=val(c); });
-  const blob=new Blob([JSON.stringify(out,null,2)],{type:"application/json"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="labels.json"; a.click();
+  const t=JSON.stringify(out,null,2);
+  const box=document.getElementById("out"), wrap=document.getElementById("outwrap");
+  wrap.style.display="block"; box.value=t; box.focus(); box.setSelectionRange(0,t.length);
+  try{ const blob=new Blob([t],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="labels.json"; a.click(); }catch(e){}
+  try{ if(navigator.clipboard) navigator.clipboard.writeText(t); }catch(e){}
+  wrap.scrollIntoView({behavior:"smooth"});
 };
 build();
 </script></body></html>"""
