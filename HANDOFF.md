@@ -1274,4 +1274,18 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
 - 权重方向对（模型说street +、特写词 −、有地面 +），但 n=64 太少、人工子集有选择偏差。
 - **结论闭环**：训练硬件不是问题（CPU 秒级零显存，已实测）；**瓶颈是数据量**——要分类器反超规则需数百~数千标注。
   顺序应「先扩数据再训练」；数据到位前规则层是最优解。脚本 `dump_rule_scenes.mjs` + `demo_classifier.py`，产物 `classifier_demo.md`/`.json`。
+
+
+## 2026-12-08 续8：数据集更新 + VisionLink(Rokid) 接入方案
+
+- **两平台已更新到 32 文件**（加第4轮自有产物，README 加"第4轮"）：
+  - ModelScope `05b87d7..7da1db0`（git push，URL userinfo 形式凭证；扫描 ACCEPTED）。
+  - HuggingFace commit `42467c6`（`huggingface_hub.create_commit` 走代理 `HTTPS_PROXY=127.0.0.1:7897`；HF README 用小写 `cc-by-4.0`+pretty_name）。
+  - **52 张 Wikimedia 图未并入公开数据集**（CC 授权+署名，待你决定；要传会同步补 IMAGE-CREDITS）。
+- **用户的 Rokid 导盲智能体 = GitHub `cpufreestyle/visionlink-android`**（v5.9.6，Kotlin，Rokid CXR-L 眼镜+蓝牙指环，
+  4 模式=障碍物/文字/场景/指向，端侧 Gemma+云端 StepFun/Qwen）。同级本地是 `silver-guardian`（银发守护，另一项目）。
+- 接入设计见 `outputs/guide-vlm-20261207/visionlink-integration.md`；转换器 `scripts/guide-vlm-20261207/visionlink_to_dataset.mjs`（已测）。
+  埋点中枢：`AIInferenceManager.analyzeImage(bitmap, mode):String`；反馈源：`VoiceCommandManager`；上报仿 `CrashReporter`。
+  核心：用户"谢谢/继续"=agree→自动标，"不对/停"=reject→进复核，无反馈→丢弃。隐私红线：帧默认本地、打码、显式同意、可清空。
+- 反哺：把 `rule_layer` 逻辑复刻进 `GuidanceEngine` 作 scene 门控（模式1/3）。
 - 待办：`rulecheck_review.html` 捞「规则≠真值」的 8 张让人复核（尤其 4 张未核过的 omni 项）。
