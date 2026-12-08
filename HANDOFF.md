@@ -1338,3 +1338,14 @@ demo.html、分歧页、规则错例页、visionlink 转换器与集成方案、
 - 但 git 里已存的 GitHub 凭证**有效**：`git ls-remote` visionlink 成功返回 refs。
 - 结论：走「你到 https://github.com/new 建**完全空**的私有库 `amd-modelscope-lab`（不勾任何初始化）→ 我 `git remote add origin` + `git push -u origin master`」这条即可，无需新 token。目标库 `Repository not found` 已确认尚不存在。
 - 本地 `amd-modelscope-lab` HEAD `6929b2d`，145 跟踪文件；无远端。
+
+## 续11 · 训练并上传小分类器模型（2026-12-08）
+
+用户选「训练并存小分类器 → 建模型仓库上传」。已做：
+- 新增 `scripts/guide-vlm-20261207/train_save_classifier.py`（复用 demo 的 6 维 featurizer，全量拟合 logistic regression，纯 numpy/CPU）与 `classifier_predict.py`（自包含推理）。
+- 产出模型包 `outputs/guide-vlm-20261207/model/`：`model.json`（权重/标准化参数/特征词表/指标/诚实说明）、`predict.py`、`train.py`、`README.md`（模型卡，明确标注实验性）。
+- 指标（诚实）：train_fit 89%；LOOCV(64) **81%**、LOOCV(人工25) 60%；规则层基线 89%、VLM scene 基线 81%。**分类器留一准确率低于规则层**，未反超（样本太少）。
+- **HuggingFace 模型库已上线**：https://huggingface.co/cpufreestyle1213123/blind-guide-scene-clf （public，commit `f786d55`，4 文件 + .gitattributes，`cardData.license=cc-by-4.0`）。用 huggingface_hub create_repo+upload_folder，走代理 `127.0.0.1:7897`，token 只进环境变量。
+- **ModelScope 模型库未上**：魔搭 push **不会自动建新库**（`/Michaelqiu/…` 与 `/models/Michaelqiu/…` 两种 URL 都 `project could not be found`）；本枚 `ms-4bb97d1a…` 是 Git token，OpenAPI 侧已实测 401，建新库需网页或有效 SDK/OpenAPI token。git 通道仍活（数据集 HEAD `7da1db0` 可达）。temp 仓库 `C:\Users\qm081\AppData\Local\Temp\qwenwork\ms-model` 已备好 4 文件提交，网页建空库后可直接推。
+- **GitHub 代码库同步**：本会话两枚用户贴的 PAT（`ghp_…` sha256 `061fcb67761a`；`github_pat_…` sha256 `c1ea10e7ea61`）**均被 GitHub 判 401 Bad credentials**（独立 HTTP 通道复核，网络正常，非 gh 客户端问题）。无需 token 的退路：用户在浏览器登录建**完全空**私有库 `amd-modelscope-lab` → 我用已存 git 凭证 push（同 visionlink 通道）。
+- 安全：全程无 token 落盘/回显；训练不涉及隐私（特征来自已上传数据集的结构化输出，无原始人脸图）。
