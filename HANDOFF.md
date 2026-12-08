@@ -1318,3 +1318,23 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
 demo.html、分歧页、规则错例页、visionlink 转换器与集成方案、交接 续1–续9。
 
 **唯一真正待办**：靠 visionlink 采集飞轮把人工标注扩到数百张 → 重跑 `demo_classifier.py` 看分类器能否反超规则；其余均已闭环。
+
+---
+
+## 续10 · 数据集线上复核 + 最终链接（2026-12-08）
+
+本轮结束前对两个公开数据集做了匿名可达复核，均 **32 文件**：
+- 魔搭 ModelScope：https://modelscope.cn/datasets/Michaelqiu/blind-guide-vlm-eval
+  - `repo/tree` 返回 32 文件；页面 License 早先已确认自动同步为 `CC-BY-4.0`（push 后由 README frontmatter 驱动）。
+- HuggingFace：https://huggingface.co/datasets/cpufreestyle1213123/blind-guide-vlm-eval
+  - API：`private=false`、`cardData.license=cc-by-4.0`、`siblings=32`。
+- 两边内容一致：原 21（含 12 图）+ 本轮新增 11（规则层、results_stress.json、labels 三套、各报告、README「第4轮」）。
+- 上传凭证：MS git push `05b87d7..7da1db0`（扫描 ACCEPTED）；HF commit `42467c6`。
+
+**仍未并入公开集（等你决定）**：52 张 Wikimedia 候选图（CC BY / CC BY-SA，含 6 张 CC BY-SA 相同方式共享义务）——未经你点头不擅自连图上传；要并则同步补 `IMAGE-CREDITS.md`。
+
+**GitHub 代码库 `amd-modelscope-lab` 同步状态**：仍**未推**——
+- 本会话那枚 `ghp_…` token GitHub 返回 `401 Bad credentials`（sha256 前12 `061fcb67761a`，无效，未反复重试）。
+- 但 git 里已存的 GitHub 凭证**有效**：`git ls-remote` visionlink 成功返回 refs。
+- 结论：走「你到 https://github.com/new 建**完全空**的私有库 `amd-modelscope-lab`（不勾任何初始化）→ 我 `git remote add origin` + `git push -u origin master`」这条即可，无需新 token。目标库 `Repository not found` 已确认尚不存在。
+- 本地 `amd-modelscope-lab` HEAD `6929b2d`，145 跟踪文件；无远端。
