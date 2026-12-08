@@ -1180,3 +1180,16 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
   + `labels.skeleton.json`（65 键：12 真值 + 52 空）。
 - 12 个检索类别，兼顾 street 与 not_street 对照，覆盖夜间、雨天、路缘坡道与 3 类物件特写。
 - 检索词坑：Commons 多词近似 AND，词堆太多会 0 命中；每类用 1–2 个强词才出量。
+
+### 视觉模型预标注（弱监督）进度
+
+- 预标器用 QwenWork 自带多模态（`media_read`，model=omni），**不同于**被测的 Qwen3.5-35B-A3B；
+  但无法从平台确认 omni 的确切底座，若要严格独立性可改用 ModelScope API 上的 **Qwen2.5-VL**（同样免费零显存，需 `MS_TOKEN`）。
+- 省 token 做法：先下 `Special:FilePath/<file>?width=640` 缩略图再喂；**3–4 张/批**稳定，
+  一次 12 张会让模型吐「如何组织回答」的元指令；结果只写 `scene_prefill`，**不覆盖**人工 `scene`。
+- 进度：**已预填 16/52**（12 代表 + 首批 tactile_paving_4/5/6、stairs_4），`labels.prefill.json` 已含这 16 条；
+  待跑 36 条记在 `outputs/guide-vlm-20261207/_todo_ids.txt`。
+- 关键发现：按「停车计时器/消防栓/路牌」凑的 not_street 桶**约 2/3 被 omni 纠正成 street**（它们是街景里的物件）。
+  真·not_street 要用「完全不可通行画面」：室内机械、白底产品图、盲道砖样品特写、纯天空。当前 16 条里仅 2 条 not_street，
+  对照组严重不足，需补这类图再压测才有意义。
+- 阻塞：本轮跑到一半 `media_read` 网关持续 `fetch failed`（后端故障，非限流），未继续硬刷；恢复后串行跑完剩余 36 即可。
