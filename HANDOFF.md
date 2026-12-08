@@ -1351,3 +1351,14 @@ demo.html、分歧页、规则错例页、visionlink 转换器与集成方案、
   - ✅ **最终已推成功**：用户浏览器建库后，用**机器自带 GCM 凭证**（`credential.helper=manager`，凭据管理器有 `git:https://github.com` 条目）`git remote add origin https://github.com/cpufreestyle/amd-modelscope-lab.git` + `git push -u origin master`，**全程不碰任何 token**。本地=远端 HEAD 一致（`60f04d3`），145 跟踪文件，tracked 内容扫描无明文令牌。
   - ⚠️ 该库当前匿名 API 返回 200 = **公开**（非预期私有）。如需改：仓库 Settings → Danger zone → Change visibility。内容无密钥，公开可用。
 - 安全：全程无 token 落盘/回显；训练不涉及隐私（特征来自已上传数据集的结构化输出，无原始人脸图）。
+
+## 续12 · 52 张候选图并入数据集（2026-12-08）
+
+用户批准把 52 张 Wikimedia 候选图（含署名）并入两个公开数据集：
+- 候选图早已本地下载（960px，52 张 ~15.5MB），未重下。
+- 新增脚本 `gen_image_credits.py`（合成覆盖 64 张的 IMAGE-CREDITS，52 张带作者+Commons 链接；12 张原图 Commons extmetadata 无 Artist，标 "—" 见来源页）、`hf_update_round5.py`、`inspect_imgs.py`。
+- README 增「第 5 轮」章节、授权说明改为按实际许可分布（CC BY-SA 32 / CC BY 9 / CC0 8 / PD 3）、局限更新到 64 张。
+- **ModelScope 数据集**：clone(7da1db0)→拷 52 新 jpg（不动已上线 12）+ 覆盖 IMAGE-CREDITS.md/README.md→commit→push `7da1db0..bd2e9b5`；复核 84 项 / 64 jpg，`git ls-remote` 权威确认。
+- **HuggingFace 数据集**：`create_commit` 52 jpg + IMAGE-CREDITS.md + HF 版 README（小写 `cc-by-4.0`+pretty_name），commit `f6e435b`；复核 siblings=84、license=cc-by-4.0、private=false。
+- **魔搭模型库现已 API 200 注册**（之前 404 是新库索引延迟）：`/api/v1/models/Michaelqiu/blind-guide-scene-clf` 返回 200 + git `daaa345`。
+- 许可处理：图片各自保留 Wikimedia 原许可、数据集 README 明示「原创内容 CC BY 4.0、图片另计」，BY-SA 义务已在授权章节声明。全程无 token 落盘/回显。
