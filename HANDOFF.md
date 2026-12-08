@@ -1181,6 +1181,24 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
 - 12 个检索类别，兼顾 street 与 not_street 对照，覆盖夜间、雨天、路缘坡道与 3 类物件特写。
 - 检索词坑：Commons 多词近似 AND，词堆太多会 0 命中；每类用 1–2 个强词才出量。
 
+### 2026-12-08 续6：64 张扩充已准备，魔搭推送待重新认证
+
+- 将本地 52 张新增 Wikimedia JPG、候选/标签 JSON、规则报告与结果、署名 TSV/MD，
+  加上原有文件合计 64 张 JPG、70 个受支持文件，复制到隔离推送副本
+  `D:\ai share\repo\ms-ds-push`；逐文件 SHA256 与源目录一致。
+- 推送副本本地提交：`fc9b8fa Expand guide evaluation to 64 images and add rule layer`；
+  `git lfs fsck HEAD` 通过。PNG 截图、TXT 临时清单均未纳入。
+- 推送前检查发现副本 `origin` URL 含过期凭据；已在本机副本中重置为不含凭据的公开 URL，
+  没有触碰主仓库的 729 项未提交改动。重试 `git push` 收到 HTTP Basic `Access denied`，
+  因而远端仍未更新；不可把本地提交当成发布成功。
+- Hugging Face 目前可匿名访问旧数据集（仍是 12 张图）；已连接的 HF 工具报告需要重新认证，
+  本机也未发现 HF token 文件，尚未开始 HF 上传。
+- 下一步：用户在魔搭账户生成/复制有效的 Git 个人访问令牌，并在 HF 连接重认证后，
+  分别推送已准备的数据集；发布后按远端文件树和 HTTP 原始文件 SHA256 核验。不要把令牌写入 URL、
+  仓库或交接文档；通过短时环境变量/认证提示传递，并仅记录长度与指纹。
+- 数据集页面：`https://modelscope.cn/datasets/Michaelqiu/blind-guide-vlm-eval`；
+  HF 页面：`https://huggingface.co/datasets/cpufreestyle1213123/blind-guide-vlm-eval`。
+
 ### 视觉模型预标注（弱监督）进度
 
 - 预标器用 QwenWork 自带多模态（`media_read`，model=omni），**不同于**被测的 Qwen3.5-35B-A3B；
@@ -1205,3 +1223,10 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
   `PaddlePaddle/ERNIE-4.5-VL-28B-A3B-PT`（也 401「无权访问」，可能需单独开通）。**Qwen2.5-VL 未被服务**（"no provider supported"）。
 - 结论：B 需①一枚**有效且开通 API-Inference VL** 的 SDK token。否则退回 A（等 omni 网关恢复，零配置）。
   进度不变：16/52 已预填，剩余 36 记在 `_todo_ids.txt`。
+- **已收尾（omni 恢复）**：绕开 ModelScope VL 无权限的问题，用恢复后的 `media_read`(omni) 串行跑完，
+  **52/52 预填完成**。分布 street 43 / not_street 9。通道经验：2–4 张/批、并发会 429、偶发 `fetch failed` 重试即过。
+- **10 条 omni 纠正了检索类别先验**（人工优先复核）：escalator_3、escalator_5、sidewalk_obstacle_7（先验 street→omni not_street）；
+  notstreet_meter_1/2/4/5、notstreet_sign_1/2/3（先验 not_street→omni street，证实「物件词≈街景」）。
+- **产物**：`labels.prefill.json`（52 条 id→scene 草稿）+ `candidates.json` 的 `scene_prefill/prefill_confidence/prefill_reason`。
+- **下一步**：人工把不一致/低置信条目看图定稿 → 复制进 `labels.json` → `stress_50.mjs --score` 跑真实准确率。
+  注意 not_street 仅 9，压测负样本偏少，若要均衡需再补「完全不可通行画面」（室内机房、白底产品、盲道砖样品等）。
