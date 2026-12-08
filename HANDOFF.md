@@ -1288,4 +1288,8 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
   埋点中枢：`AIInferenceManager.analyzeImage(bitmap, mode):String`；反馈源：`VoiceCommandManager`；上报仿 `CrashReporter`。
   核心：用户"谢谢/继续"=agree→自动标，"不对/停"=reject→进复核，无反馈→丢弃。隐私红线：帧默认本地、打码、显式同意、可清空。
 - 反哺：把 `rule_layer` 逻辑复刻进 `GuidanceEngine` 作 scene 门控（模式1/3）。
+- **已在本地 clone `D:\ai share\repo\visionlink-android` 的分支 `feat/data-collection-annotation`（提交 `52a46ae`，基于 5.9.10）实现数据采集+标注**：
+  新增 `SessionTelemetry.kt`（opt-in 默认关、JSONL、sha256、反馈、导出/清空）+ `analyzeImage`/`VoiceCommandManager` 两处 hook。
+  **未编译验证**（本机无 Android SDK）、**未推送**（无 GH 权限）。待用户在 Android Studio build 后合并；设置界面需加一个 `setEnabled` 开关。
+  转换器 `visionlink_to_dataset.mjs` 读其 JSONL → `labels.auto/review.json` + manifest。
 - 待办：`rulecheck_review.html` 捞「规则≠真值」的 8 张让人复核（尤其 4 张未核过的 omni 项）。
