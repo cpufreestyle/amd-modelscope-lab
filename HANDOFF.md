@@ -1193,3 +1193,15 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
   真·not_street 要用「完全不可通行画面」：室内机械、白底产品图、盲道砖样品特写、纯天空。当前 16 条里仅 2 条 not_street，
   对照组严重不足，需补这类图再压测才有意义。
 - 阻塞：本轮跑到一半 `media_read` 网关持续 `fetch failed`（后端故障，非限流），未继续硬刷；恢复后串行跑完剩余 36 即可。
+
+### 选项 B（Qwen2.5-VL 走 ModelScope API）探路结论：当前被凭证挡住
+
+- **通道坑**：Invoke-WebRequest 对 modelscope/api-inference 会随机 `SSL connection could not be established`；
+  改用 **`curl.exe --proxy http://127.0.0.1:7897` 稳定**（http=200/401 明确返回）。POST body 必须用
+  `WriteAllBytes([Text.Encoding]::UTF8.GetBytes())` 写，**`WriteAllText(...,UTF8)` 会带 BOM → 服务端把 model 解析成空**（"Invalid model id:"）。
+- 本会话早先那枚 `ms-4bb97d1a…`（sha256 前12 `a66c185372c0`）对 chat/completions 返回 **`401 user token expired`**
+  （InternVL 直报过期）——本会话早前 git push 还有效，现已失效；且**魔搭 Git token ≠ SDK token**，API-Inference 要 SDK token。
+- `/v1/models` 列出 40 个可调用模型，**能看图的只有** `OpenGVLab/InternVL3_5-241B-A28B`（241B，浪费）与
+  `PaddlePaddle/ERNIE-4.5-VL-28B-A3B-PT`（也 401「无权访问」，可能需单独开通）。**Qwen2.5-VL 未被服务**（"no provider supported"）。
+- 结论：B 需①一枚**有效且开通 API-Inference VL** 的 SDK token。否则退回 A（等 omni 网关恢复，零配置）。
+  进度不变：16/52 已预填，剩余 36 记在 `_todo_ids.txt`。
