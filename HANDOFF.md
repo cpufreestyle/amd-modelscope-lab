@@ -1347,5 +1347,7 @@ demo.html、分歧页、规则错例页、visionlink 转换器与集成方案、
 - 指标（诚实）：train_fit 89%；LOOCV(64) **81%**、LOOCV(人工25) 60%；规则层基线 89%、VLM scene 基线 81%。**分类器留一准确率低于规则层**，未反超（样本太少）。
 - **HuggingFace 模型库已上线**：https://huggingface.co/cpufreestyle1213123/blind-guide-scene-clf （public，commit `f786d55`，4 文件 + .gitattributes，`cardData.license=cc-by-4.0`）。用 huggingface_hub create_repo+upload_folder，走代理 `127.0.0.1:7897`，token 只进环境变量。
 - **ModelScope 模型库未上**：魔搭 push **不会自动建新库**（`/Michaelqiu/…` 与 `/models/Michaelqiu/…` 两种 URL 都 `project could not be found`）；本枚 `ms-4bb97d1a…` 是 Git token，OpenAPI 侧已实测 401，建新库需网页或有效 SDK/OpenAPI token。git 通道仍活（数据集 HEAD `7da1db0` 可达）。temp 仓库 `C:\Users\qm081\AppData\Local\Temp\qwenwork\ms-model` 已备好 4 文件提交，网页建空库后可直接推。
-- **GitHub 代码库同步**：本会话两枚用户贴的 PAT（`ghp_…` sha256 `061fcb67761a`；`github_pat_…` sha256 `c1ea10e7ea61`）**均被 GitHub 判 401 Bad credentials**（独立 HTTP 通道复核，网络正常，非 gh 客户端问题）。无需 token 的退路：用户在浏览器登录建**完全空**私有库 `amd-modelscope-lab` → 我用已存 git 凭证 push（同 visionlink 通道）。
+- **GitHub 代码库同步**：本会话两枚用户贴的 PAT（`ghp_…` sha256 `061fcb67761a`；`github_pat_…` sha256 `c1ea10e7ea61`）**均被 GitHub 判 401 Bad credentials**（独立 HTTP 通道复核，网络正常，非客户端问题，未反复重试防风控）。
+  - ✅ **最终已推成功**：用户浏览器建库后，用**机器自带 GCM 凭证**（`credential.helper=manager`，凭据管理器有 `git:https://github.com` 条目）`git remote add origin https://github.com/cpufreestyle/amd-modelscope-lab.git` + `git push -u origin master`，**全程不碰任何 token**。本地=远端 HEAD 一致（`60f04d3`），145 跟踪文件，tracked 内容扫描无明文令牌。
+  - ⚠️ 该库当前匿名 API 返回 200 = **公开**（非预期私有）。如需改：仓库 Settings → Danger zone → Change visibility。内容无密钥，公开可用。
 - 安全：全程无 token 落盘/回显；训练不涉及隐私（特征来自已上传数据集的结构化输出，无原始人脸图）。
