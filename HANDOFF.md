@@ -1175,6 +1175,8 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
 
 > 学习入口：`scripts/guide-vlm-20261207/DEMO.md` 是整条流程（推理→规则层→引导语→评分）的
 > 最小可复现 demo；`run_stress_live.ps1` 支持 `-Ids/-Out` 跑子集，`demo_report.mjs` 分阶段打印。
+> 通俗讲解版单文件：`scripts/guide-vlm-20261207/demo.html`（图内嵌、离线可开；由
+> `gen_demo_data.mjs` + `build_demo_html.py` 从真实结果生成，含「规则纠正 AI」对比例）。
 - 脚本 `scripts/guide-vlm-20261207/fetch_candidates.ps1`（走 Invoke-WebRequest 经系统代理，零 GPU）。
   Commons API：`generator=search` + `iiprop=url|thumburl|extmetadata`，按 `(?i)\.(jpg|jpeg)$` 过标题取 jpg
   （`ii.url` 带 `?utm_…` 后缀不能用来判扩展名），记 license/author 供 IMAGE-CREDITS 复用。
