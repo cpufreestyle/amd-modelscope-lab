@@ -1177,6 +1177,9 @@ frontmatter 单值 `cc-by-4.0` 只覆盖原创内容，库内 6 张图是 CC BY-
 > 最小可复现 demo；`run_stress_live.ps1` 支持 `-Ids/-Out` 跑子集，`demo_report.mjs` 分阶段打印。
 > 通俗讲解版单文件：`scripts/guide-vlm-20261207/demo.html`（图内嵌、离线可开；由
 > `gen_demo_data.mjs` + `build_demo_html.py` 从真实结果生成，含「规则纠正 AI」对比例）。
+> 52 张候选的交互复核页：`outputs/guide-vlm-20261207/labels_review.html`（生成器
+> `scripts/guide-vlm-20261207/build_review_html.py`）。可点选纠正 street/not_street、
+> 分歧/低置信高亮、改动存 localStorage、「导出 labels.json」一键拿走。这是把 omni 预标→人工定稿的关键一步。
 - 脚本 `scripts/guide-vlm-20261207/fetch_candidates.ps1`（走 Invoke-WebRequest 经系统代理，零 GPU）。
   Commons API：`generator=search` + `iiprop=url|thumburl|extmetadata`，按 `(?i)\.(jpg|jpeg)$` 过标题取 jpg
   （`ii.url` 带 `?utm_…` 后缀不能用来判扩展名），记 license/author 供 IMAGE-CREDITS 复用。
