@@ -1362,3 +1362,37 @@ demo.html、分歧页、规则错例页、visionlink 转换器与集成方案、
 - **HuggingFace 数据集**：`create_commit` 52 jpg + IMAGE-CREDITS.md + HF 版 README（小写 `cc-by-4.0`+pretty_name），commit `f6e435b`；复核 siblings=84、license=cc-by-4.0、private=false。
 - **魔搭模型库现已 API 200 注册**（之前 404 是新库索引延迟）：`/api/v1/models/Michaelqiu/blind-guide-scene-clf` 返回 200 + git `daaa345`。
 - 许可处理：图片各自保留 Wikimedia 原许可、数据集 README 明示「原创内容 CC BY 4.0、图片另计」，BY-SA 义务已在授权章节声明。全程无 token 落盘/回显。
+
+## 续13 · aiui-voiceprint（听障助手）× 魔搭 AMD 端点集成（2026-12-09）
+
+**范围澄清（重要）**：本条的"眼镜"指 **`aiui-voiceprint`（听障助手，Rokid AIUI / JSAR `.ink`）**，
+与导盲线 `visionlink-android`（Kotlin）是**两个不同项目**，仅共享 Rokid 平台；本条的数字与代码不可与导盲线互推。
+
+**做了什么**（API 级集成，非合并仓库）：
+1. `aiui-voiceprint/utils/vision.js` 加 `VISION_PRESETS` 三套 OpenAI 兼容预设：
+   - `zhipu`（默认，不变，`glm-4v-plus`）
+   - `modelscope-glm` → `studio-amd-dev-model-api.api-inference.modelscope.net/v1/chat/completions`（`glm-5.3-flash`）
+   - `modelscope-deepseek` → `studio-amd-dev-model-api-2.api-inference.modelscope.net/v1/chat/completions`（`DeepSeek-V4-Flash-Vision-Exp`）
+   `buildAuthHeaders()` 对 `modelscope.net` 主机/`identityHeader` 预设**自动补 `X-ModelScope-Access-Token`**
+   （与本仓 §5.1 Python 端 `default_headers` 等价）。`applyVisionPreset()`/`listVisionPresets()` 供 UI 调用（UI 下拉尚未接）。
+   Token 走本地 `vision_config`，不进源码/产物；产物 `aiui-voiceprint.aix` 重建后 **94,184 bytes < 2MiB**。
+2. 本仓 `article/amd-model-api-practice.md` **新增 §六「端侧落地：把 AMD 端点接进 Rokid 听障眼镜」**，
+   复现/边界两节顺延为 §七/§八。引用真实运行 `run-live-20261029-205044`：DeepSeek 视觉 TTFT 中位 2030ms、
+   解码 66.6 tok/s（视觉场景 177.9）；GLM 28.9。**明确标注为网关侧数字、非真机端到端、真机 live 待验**。
+3. 本仓 `notebooks/amd_model_api_benchmark.ipynb` **新增 §6「端侧调用示例」执行版 cell**（原下一步→§7）：
+   用 `TARGETS['deepseek']`+`get_token(required=False)`，`httpx` 不重试 → 创空间执行真实调用 **1 次**并打进模型解说；
+   本机离线执行只打印脱敏请求 + `[离线]`，0 消耗。已实测离线执行无报错；cell 仍 `execution_count=None`（未由我执行）。
+
+**本机可证 vs 未证**：
+- 可证：`node --check vision.js` 通过；`buildImageRequest` body 形状与 notebook 逐字段一致（协议等价确定性核对）；
+  notebook cell 离线执行无报错；aix 完整性 + `scripts/verify.js` 全绿。
+- **未证**：未对魔搭 AMD 端点做真机/live 调用（本机离线、无 Token、额度~10 次）；未重新发布 notebook（发布链卡阿里云实名认证/403，已发布内容不可替换）。
+
+**仓库状态**：
+- 本仓 `amd-modelscope-lab`（scratch clone，mac，origin=`git@github:cpufreestyle/amd-modelscope-lab`，HEAD `be27c68`）：
+  本轮 3 文件（article、notebook、HANDOFF）已**本地提交**；**未 push**（写权限未知，需确认）。导出 patch 见交付。
+- `aiui-voiceprint`（mac）工作树**未提交**改动：`utils/vision.js`、`utils/active-user.js`、`pages/index/index.ink`、
+  `aiui-voiceprint.aix`、新增 `.aixignore`、`docs/` 下 3 个交付文档（端侧解说草稿 / 合并文章 / notebook）。
+
+**下一步（可选）**：① aiui-voiceprint `media.ink` 接预设下拉 UI；② 在能发布的环境里重跑 notebook §6 出真实结果并重发布；
+③ 把 lab 本地提交推到 cpufreestyle/amd-modelscope-lab（需授权）。

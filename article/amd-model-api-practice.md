@@ -131,7 +131,43 @@ client = OpenAI(
 排队。批量任务要做指数退避，但在只有 10 次免费额度时，更稳妥的做法是**不做自动
 重试**，先把失败样本保留下来。
 
-## 六、复现
+## 六、端侧落地：把 AMD 端点接进 Rokid 听障眼镜
+
+上面的数字说明 AMD 端点扛得住「看图 → 一句话」的负载。真正有说服力的，是让一副**运行在
+Rokid AIUI（JSAR 运行时，`.ink` 页面）上的听障眼镜**直接消费这个端点。我们把这条链路接到了开源智能体
+`aiui-voiceprint`（听障助手）的「拍摄解说」页，改动只落在一个文件 `utils/vision.js`。
+
+端侧 AIUI 只有纯文本 `session.prompt()`、没有多模态，也没有 `wx.uploadFile`，所以「看图」一直走
+`wx.request` POST 一个 OpenAI 兼容网关（原默认智谱 GLM-4V）。因为魔搭 AMD 端点用的是**同一套协议**，
+切过去只是把 baseUrl / model 换成 AMD 创空间，并复用 §5.1 的双 Header 结论：
+
+```js
+// utils/vision.js —— 端侧与本文 Python 端等价的双 Header
+function buildAuthHeaders(cfg) {
+  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey };
+  const hostIsModelscope = typeof cfg.baseUrl === 'string' && cfg.baseUrl.indexOf('modelscope.net') >= 0;
+  if ((cfg.identityHeader || hostIsModelscope) && cfg.apiKey) {
+    headers['X-ModelScope-Access-Token'] = cfg.apiKey;
+  }
+  return headers;
+}
+```
+
+三套预设（智谱默认 / `modelscope-glm` / `modelscope-deepseek`）让用户填一次 SDK Token 即可切换。
+和 OpenAI Python SDK 传 `base_url`（以 `/v1` 结尾、由 SDK 拼 `/chat/completions`）不同，裸 `wx.request`
+要填**完整** URL（含 `/v1/chat/completions`），预设里已给全。Token 只存本地 `vision_config`，
+产物 `aiui-voiceprint.aix` 约 94 KB、远小于 2 MiB 上限，源码里没有任何密钥。
+
+对「听障眼镜解说」这种输出很短的场景，最相关的是 §三 里 **DeepSeek 视觉端点**：TTFT 中位 2030 ms
+（含公网网关 / 排队 / 预热，非纯 GPU kernel 时间），解码 66.6 tok/s 绰绰有余；GLM 更适合需要长上下文的对话侧。
+
+**诚实边界**：本端侧集成为**代码完成、真机 live 待验**——本机无 Token、离线，且免费额度仅约 10 次。
+端点是否接受眼镜构造的 `image_url`(dataURL) 结构、境内端到端延迟，需接上眼镜再跑一次确认；
+§三 的数字是网关侧、不等于真机端到端。相机帧属 PIPL 敏感个人信息，须单独同意、可删、加密，
+声纹 / 语音仍留端侧不上云。另：该眼镜 `aiui-voiceprint` 与另一 Rokid 项目 `visionlink-android`（导盲）
+是两个项目，仅共享平台，数字与代码不可互相外推。
+
+## 七、复现
 
 ```powershell
 # 只验证流程，不访问网络
@@ -147,7 +183,7 @@ python -m amd_lab render --latest
 Notebook 版本在 `notebooks/amd_model_api_benchmark.ipynb`。它默认走 mock，只有同时
 设置 Token 和 `AMD_LAB_CONFIRM_LIVE=1` 才会发真实请求，避免误触额度。
 
-## 七、边界与结论
+## 八、边界与结论
 
 这次实践验证的是一条**可复现的调用与评测链路**，不是一张永久有效的显卡排行榜。
 模型版本、创空间负载、网关策略和免费额度都可能变化；文章里的数字只对应
