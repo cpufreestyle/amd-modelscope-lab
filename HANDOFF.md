@@ -1406,4 +1406,5 @@ demo.html、分歧页、规则错例页、visionlink 转换器与集成方案、
 ## 续13 附 · 推送记录（2026-12-09）
 
 - `aiui-voiceprint` → origin/main 推送成功：`aa9a538..46f6d78`（快进，2 提交），校后 `0/0` 一致。
-- `amd-modelscope-lab` → origin `main`：本地提交 `33484a3` 及续13 收尾提交，推送结果见下一行（若鉴权失败则保留本地提交 + patch 交付）。
+- `amd-modelscope-lab` → origin `master` 推送成功：`be27c68..5da3bc9`（浅克隆快进，2 提交：
+  `33484a3` 集成 + `5da3bc9` 续13 收尾）；`git ls-remote` 复核远端 = `5da3bc9`，本地一致。
