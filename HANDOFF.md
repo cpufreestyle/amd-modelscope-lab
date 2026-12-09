@@ -1388,11 +1388,22 @@ demo.html、分歧页、规则错例页、visionlink 转换器与集成方案、
   notebook cell 离线执行无报错；aix 完整性 + `scripts/verify.js` 全绿。
 - **未证**：未对魔搭 AMD 端点做真机/live 调用（本机离线、无 Token、额度~10 次）；未重新发布 notebook（发布链卡阿里云实名认证/403，已发布内容不可替换）。
 
-**仓库状态**：
-- 本仓 `amd-modelscope-lab`（scratch clone，mac，origin=`git@github:cpufreestyle/amd-modelscope-lab`，HEAD `be27c68`）：
-  本轮 3 文件（article、notebook、HANDOFF）已**本地提交**；**未 push**（写权限未知，需确认）。导出 patch 见交付。
-- `aiui-voiceprint`（mac）工作树**未提交**改动：`utils/vision.js`、`utils/active-user.js`、`pages/index/index.ink`、
-  `aiui-voiceprint.aix`、新增 `.aixignore`、`docs/` 下 3 个交付文档（端侧解说草稿 / 合并文章 / notebook）。
+**仓库状态（更新至续13 收尾）**：
+- 本仓 `amd-modelscope-lab`（scratch clone，mac，origin=`git@github:cpufreestyle/amd-modelscope-lab`）：
+  本轮改动已本地提交 `33484a3`（article、notebook、HANDOFF）；见续13 末「推送」。
+- `aiui-voiceprint`（mac，origin=`https://github.com/cpufreestyle/aiui-voiceprint.git`）：
+  **已分两个语义提交并 push 到 origin/main**：`06a9c04` fix（启动健壮性兜底 + index schema，
+  `utils/active-user.js`/`pages/index/index.ink`）、`46f6d78` feat（vision.js 预设/双 Header、
+  media.ink 预设下拉、`.aixignore`、重打包 `aiui-voiceprint.aix` 95,004B<2MiB）。
+  `media.ink` 的预设下拉为本回合前既存改动，经核验连贯、harness 全绿后并入 feat 提交。
+  `docs/` 下 3 个 lab 跨仓库交付文档 + 1 份草稿**刻意未入库**（留在工作区取用）。
 
-**下一步（可选）**：① aiui-voiceprint `media.ink` 接预设下拉 UI；② 在能发布的环境里重跑 notebook §6 出真实结果并重发布；
-③ 把 lab 本地提交推到 cpufreestyle/amd-modelscope-lab（需授权）。
+**下一步（可选）**：① 在能发布的环境里重跑 notebook §6 出真实结果并重发布（发布链仍卡实名认证/403）；
+② 本仓 push 见续13 末；③ aiui-voiceprint 若要做对外分发，视觉 Token 建议挂网关代理注入而非随包/随用户填。
+
+---
+
+## 续13 附 · 推送记录（2026-12-09）
+
+- `aiui-voiceprint` → origin/main 推送成功：`aa9a538..46f6d78`（快进，2 提交），校后 `0/0` 一致。
+- `amd-modelscope-lab` → origin `main`：本地提交 `33484a3` 及续13 收尾提交，推送结果见下一行（若鉴权失败则保留本地提交 + patch 交付）。
